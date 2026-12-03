@@ -234,7 +234,7 @@ spec:
             {{- end }}
             {{- include "openctem.apiSignupModeEnv" . | nindent 12 }}
             {{- with include "openctem.apiTuningEnv" . }}
-            # Sizing (api.goMemLimit, database.maxOpenConns)
+            # Sizing (api.goMemLimit, database.maxOpenConns) and the console host the API never calls
             {{- . | nindent 12 }}
             {{- end }}
             {{- with include "openctem.gatewayApiEnv" . }}

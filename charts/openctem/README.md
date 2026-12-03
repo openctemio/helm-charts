@@ -43,7 +43,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.39.0 – 0.40.2 | v0.19.1 | same |
 | 0.41.0 – 0.41.1 | v0.21.0 | same |
 | 0.42.0 and 0.42.1 | v0.22.0 | same |
-| 0.43.0 and later | v0.23.0 | `ghcr.io/openctemio/openctem-server` instead of `openctem-api`; the others as before |
+| 0.43.0 - 0.44.0 | v0.23.0 | `ghcr.io/openctemio/openctem-server` instead of `openctem-api`; the others as before |
+| 0.45.0 and later | v0.30.0 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1103,6 +1104,61 @@ helm upgrade openctem charts/openctem -n openctem -f values.yaml \
 | `sensor.netRaw` | `false` | Adds the `NET_RAW` capability (naabu SYN scans, ICMP). Off: port scans use TCP connect. |
 | `sensor.writableDirs` / `.writableDirsSizeLimit` | `/tmp` / empty | `emptyDir`s mounted over the read-only root filesystem. Besides its data volume the sensor writes only `/tmp`: each scan runs with its own home directory there, and `XDG_CONFIG_HOME` / `XDG_CACHE_HOME` point the tools' configuration and cache there. Do not add `/home/openctem`: it holds the nuclei-templates release baked into the image, which the sensor scans with until its first content refresh (and for good on a host that cannot download one). |
 | `sensor.extraVolumes` / `.extraVolumeMounts` | `[]` | Extra volumes for the sensor container (for example a host directory holding the kill switch file). |
+
+## Upgrading to 0.45.0 (OpenCTEM v0.30.0)
+
+Chart 0.45.0 moves `appVersion` from v0.23.0 to v0.30.0 (charts 0.44.0 and
+earlier cannot run v0.24.0 or later by default; set `api.image.tag` and the
+other image tags yourself if you need to). The image names are unchanged
+(`openctem-server`, `openctem-web`, `openctem-console`, `openctem-gateway`,
+`migrations`), and the bundled gateway files are byte for byte those of v0.23.0.
+
+What changed in the platform between v0.23.0 and v0.30.0, as far as a
+Kubernetes install is concerned:
+
+- **No new required value, no new component, no removed setting.** Every new
+  environment variable is optional. Migrations run in the existing pre-upgrade
+  Job.
+- **Audit history is append only for the API role** (v0.24.0 and later). The
+  tenant audit log and its chain are no longer updated or deleted by the API's
+  database role; retention and rebaseline go through functions that the schema
+  owner's migration creates. With the least-privilege roles
+  (`database.migrator`), run `server/deploy/postgres/least-privilege-roles.sql`
+  of v0.30.0 again as the PostgreSQL superuser **after** the upgrade has
+  applied the migrations, with the same `-v` values as the first run. It is
+  safe to run again. Until you do, the new release works; the API role just
+  keeps privileges it no longer needs. Without the split roles there is nothing
+  to do.
+- **Outbound calls never reach the console** (v0.28.0). The chart sets
+  `OPENCTEM_HTTPSEC_PLATFORM_HOSTS` on the API to the console Service, as the
+  Compose stack does. A `OPENCTEM_HTTPSEC_PLATFORM_HOSTS` entry in
+  `api.extraEnv` replaces it (list the console Service in it too).
+- **Vulnerability feed settings** (optional). The API fetches the signed feeds
+  itself, or through a sensor (`sensor.feedRelay`); nothing is needed by
+  default. For an internal mirror, a proxy or an offline folder, set these
+  through `api.extraEnv`: `VULNFEED_BASE_URL`, `VULNFEED_MIRRORS`,
+  `VULNFEED_BUNDLE_DIR` (also mount the folder read-only with
+  `api.extraVolumes` and `api.extraVolumeMounts`), `VULNFEED_ROOT_KEY_ID`,
+  `OPENCTEM_HTTPSEC_FEED_PROXY` and `OPENCTEM_HTTPSEC_FEED_NO_PROXY` (the proxy
+  value may hold a password: take it from a Secret with `api.extraEnvFrom`
+  rather than writing it in values). A mirror on a private address also needs
+  its range in `OPENCTEM_HTTPSEC_ALLOW_PRIVATE_CIDRS`, which the API checks at
+  start-up. Setting `VULNFEED_BASE_URL` or `VULNFEED_MIRRORS` pins the feed
+  address; unset, a platform administrator manages it in the console.
+- **New optional variables**: `SIGNUP_PERSONAL_ORGANIZATION` (first-start value
+  of the sign-up policy switch, only with `SIGNUP_MODE=open`; the console owns
+  it afterwards) and `RATE_LIMIT_TOKEN_EXCHANGE_PER_MIN` (production refuses a
+  value above 20; leave it unset). SAML sign-in needs `APP_URL` (the
+  `gateway.*` settings set it; otherwise add it to `api.extraEnv`); the API refuses to start in production while an
+  organization has SAML enabled and no public origin is set.
+- **Bundled sensor** `v0.42.0` becomes `v0.42.1` (`sensor.image.tag`).
+- **Not in the chart**: the Compose installer's `./openctem doctor`,
+  `support-bundle` and `relay-command` host commands, and the Compose relay
+  overlay. The chart's own relay is `sensor.profile=relay`.
+
+Upgrade from chart 0.44.0 (v0.23.0): `helm upgrade <release> <chart> --version
+0.45.0 -f your-values.yaml`, then the SQL step above if you use split roles.
+A fresh install needs nothing beyond the Production section.
 
 ## Upgrading to 0.43.0 (OpenCTEM v0.23.0, server image renamed)
 
@@ -2188,7 +2244,7 @@ description from its `# --` comment (generated with
 | `sensor.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>): rendered as repository:tag@digest, the digest is what the runtime pulls (the tag stays for people). Empty: pull by tag. |
 | `sensor.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `sensor.image.repository` | string | `"ghcr.io/openctemio/sensor"` |  |
-| `sensor.image.tag` | string | `"v0.42.0"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
+| `sensor.image.tag` | string | `"v0.42.1"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
 | `sensor.instanceEnrollment.existingSecret` | string | `""` | Pre-created Secret holding the token (octe_ and 49 letters or digits) instead of the generated one, for GitOps. |
 | `sensor.instanceEnrollment.existingSecretKey` | string | `""` | Key within the secret. Empty: "token". |
 | `sensor.jobSigning.exporter.image` | string | see `values.yaml` | Image of the exporter: it needs sh and curl. |

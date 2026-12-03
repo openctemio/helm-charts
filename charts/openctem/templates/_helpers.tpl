@@ -173,7 +173,7 @@ mode: daemon
 replicaCount: 1
 image:
   repository: ghcr.io/openctemio/sensor
-  tag: v0.42.0
+  tag: v0.42.1
   digest: ""
   pullPolicy: IfNotPresent
 profile: ""
@@ -1287,6 +1287,12 @@ file's api.extraEnv list.
 {{- if not (has "DB_MAX_OPEN_CONNS" $have) -}}
 {{- $env = append $env (dict "name" "DB_MAX_OPEN_CONNS" "value" (toString .)) -}}
 {{- end -}}
+{{- end -}}
+{{- /* Outbound calls of the API (webhooks, integrations) never reach the
+     console Service, as in the Compose stack (OpenCTEM v0.28.0). The API finds
+     its database, cache, web and gateway by itself. */ -}}
+{{- if and .Values.console.enabled (not (has "OPENCTEM_HTTPSEC_PLATFORM_HOSTS" $have)) -}}
+{{- $env = append $env (dict "name" "OPENCTEM_HTTPSEC_PLATFORM_HOSTS" "value" (include "openctem.consoleFullname" .)) -}}
 {{- end -}}
 {{- if $env -}}
 {{- toYaml $env -}}

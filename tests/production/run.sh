@@ -112,6 +112,17 @@ api="$(render -f "$prod" -f "$chart/values-small.yaml" --set 'api.extraEnv[0].na
 n="$(grep -c 'name: GOMEMLIMIT' <<<"$api" || true)"
 if [ "$n" = 1 ]; then pass "api.extraEnv GOMEMLIMIT wins, no duplicate"; else fail "GOMEMLIMIT rendered $n times"; fi
 
+# 6b. Outbound calls of the API never reach the console Service
+#     (OPENCTEM_HTTPSEC_PLATFORM_HOSTS, as in the Compose stack); an
+#     api.extraEnv entry wins, and no console means no entry.
+api="$(render -f "$prod" -s templates/api-deployment.yaml)"
+expect "platform hosts: the console Service" "name: OPENCTEM_HTTPSEC_PLATFORM_HOSTS" "$api"
+expect "platform hosts: value is the console Service name" "value: $(helm template t "$chart" -f "$prod" -s templates/console-deployment.yaml | awk '/^kind: Service/{f=1} f&&/^  name:/{print $2; exit}')" "$api"
+api="$(render -f "$prod" --set 'api.extraEnv[0].name=OPENCTEM_HTTPSEC_PLATFORM_HOSTS' --set 'api.extraEnv[0].value=other' -s templates/api-deployment.yaml)"
+n="$(grep -c 'name: OPENCTEM_HTTPSEC_PLATFORM_HOSTS' <<<"$api" || true)"
+if [ "$n" = 1 ]; then pass "platform hosts: api.extraEnv wins, no duplicate"; else fail "OPENCTEM_HTTPSEC_PLATFORM_HOSTS rendered $n times"; fi
+reject "platform hosts: no console, no entry" "OPENCTEM_HTTPSEC_PLATFORM_HOSTS" "$(render -f "$prod" --set console.enabled=false -s templates/api-deployment.yaml)"
+
 # 7. Bundled datastores (evaluation) are pinned, never `latest`.
 dev="$(render --set api.appEnv=development)"
 reject "bundled datastores: no latest tag" ":latest" "$dev"

@@ -2,5 +2,5 @@
 # server/deploy/gateway at this commit. Do not edit them here: change the
 # monorepo, then run scripts/sync-gateway.sh <ref>. CI
 # (tests/gateway/upstream.sh) fails when a copy differs from this commit.
-commit=3435e3691a470dc51cf5f883686c6f7581abc27f
+commit=effc8a36ec128c60235eb0cb066c857602f16308
 files=Caddyfile planes.caddy entrypoint.sh servers.common sensors/off.wrappers sensors/alpn.wrappers sensors/passthrough.wrappers admin/off.site admin/off.tenant admin/on.site admin/on.tenant

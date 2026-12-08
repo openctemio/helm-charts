@@ -29,24 +29,22 @@ annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
     - kind: changed
-      description: "appVersion v0.30.0 (chart 0.44.0 shipped v0.23.0): the API, web, console, migrations and gateway images move up. The gateway files are unchanged since v0.23.0"
+      description: "appVersion v0.31.0: the API, web, console, migrations and gateway images move up. No new required value; the gateway files are unchanged since v0.30.0 and the Prometheus alert rules gain FeedStale, FeedFreshness and DashboardFactsParked"
+    - kind: changed
+      description: "The bundled sensor moves to v0.43.0, which adds the edge mode. The seccomp profile file is unchanged"
     - kind: added
-      description: "The API gets OPENCTEM_HTTPSEC_PLATFORM_HOSTS set to the console Service, so outbound calls of the API (webhooks, integrations) can never reach the console, as the Compose stack does. An entry in api.extraEnv takes precedence"
-    - kind: changed
-      description: "The bundled sensor moves to v0.42.1, the sensor release the platform v0.30.0 Compose stack ships"
-    - kind: changed
-      description: "Re-run server/deploy/postgres/least-privilege-roles.sql of v0.30.0 after the upgrade when the database uses the least-privilege roles: the API role loses UPDATE and DELETE on the tenant audit log (retention and rebaseline now run through owner-rights functions)"
+      description: "Platform v0.31.0 migrations add the edge link tables (edge_links, edge_sync_objects) and two columns on finding_source_records; they run in the existing pre-upgrade Job"
 
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.45.0
+version: 0.46.0
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to
 # follow Semantic Versioning. They should reflect the version the application is using.
 # It is recommended to use it with quotes.
-appVersion: "v0.30.0"
+appVersion: "v0.31.0"
 
 # NOTE: the bundled Bitnami Postgres/Redis subcharts below are for DEV / EVAL
 # ONLY. Production must use external managed datastores (postgresql.enabled=false,

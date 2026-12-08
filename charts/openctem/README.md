@@ -44,7 +44,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.41.0 – 0.41.1 | v0.21.0 | same |
 | 0.42.0 and 0.42.1 | v0.22.0 | same |
 | 0.43.0 - 0.44.0 | v0.23.0 | `ghcr.io/openctemio/openctem-server` instead of `openctem-api`; the others as before |
-| 0.45.0 and later | v0.30.0 | same |
+| 0.45.0 | v0.30.0 | same |
+| 0.46.0 and later | v0.31.0 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1104,6 +1105,26 @@ helm upgrade openctem charts/openctem -n openctem -f values.yaml \
 | `sensor.netRaw` | `false` | Adds the `NET_RAW` capability (naabu SYN scans, ICMP). Off: port scans use TCP connect. |
 | `sensor.writableDirs` / `.writableDirsSizeLimit` | `/tmp` / empty | `emptyDir`s mounted over the read-only root filesystem. Besides its data volume the sensor writes only `/tmp`: each scan runs with its own home directory there, and `XDG_CONFIG_HOME` / `XDG_CACHE_HOME` point the tools' configuration and cache there. Do not add `/home/openctem`: it holds the nuclei-templates release baked into the image, which the sensor scans with until its first content refresh (and for good on a host that cannot download one). |
 | `sensor.extraVolumes` / `.extraVolumeMounts` | `[]` | Extra volumes for the sensor container (for example a host directory holding the kill switch file). |
+
+## Upgrading to 0.46.0 (OpenCTEM v0.31.0)
+
+Chart 0.46.0 moves `appVersion` from v0.30.0 to v0.31.0 and the bundled sensor
+(`sensor.image.tag`) from v0.42.1 to v0.43.0. The image names are unchanged.
+
+What changed in the platform between v0.30.0 and v0.31.0, as far as a
+Kubernetes install is concerned:
+
+- **No new required value, no new component, no removed setting.** The new
+  migrations (edge link tables and two columns on the finding source records)
+  run in the existing pre-upgrade Job; back up the database first as usual.
+- **Gateway files unchanged**: the bundled gateway files are byte for byte
+  those of v0.30.0 (only the recorded upstream commit moved).
+- **Alert rules**: `monitoring.prometheusRule` gains `FeedStale`,
+  `FeedFreshness` and `DashboardFactsParked`.
+- **Sensor v0.43.0** adds the edge mode (a sensor that checks the public scope
+  from outside and hands sealed pages to a mailbox). It is off unless you
+  configure it; the chart does not template it. The seccomp profile file is
+  unchanged.
 
 ## Upgrading to 0.45.0 (OpenCTEM v0.30.0)
 
@@ -2244,7 +2265,7 @@ description from its `# --` comment (generated with
 | `sensor.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>): rendered as repository:tag@digest, the digest is what the runtime pulls (the tag stays for people). Empty: pull by tag. |
 | `sensor.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `sensor.image.repository` | string | `"ghcr.io/openctemio/sensor"` |  |
-| `sensor.image.tag` | string | `"v0.42.1"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
+| `sensor.image.tag` | string | `"v0.43.0"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
 | `sensor.instanceEnrollment.existingSecret` | string | `""` | Pre-created Secret holding the token (octe_ and 49 letters or digits) instead of the generated one, for GitOps. |
 | `sensor.instanceEnrollment.existingSecretKey` | string | `""` | Key within the secret. Empty: "token". |
 | `sensor.jobSigning.exporter.image` | string | see `values.yaml` | Image of the exporter: it needs sh and curl. |

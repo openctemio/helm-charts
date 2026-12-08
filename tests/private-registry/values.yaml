@@ -7,7 +7,7 @@ imagePullSecrets:
 api:
   appEnv: development
   image:
-    tag: v0.30.0
+    tag: v0.31.0
     digest: sha256:1111111111111111111111111111111111111111111111111111111111111111
   migrations:
     image:

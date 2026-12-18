@@ -1,0 +1,25 @@
+{{- $p := .Values.tenableConnector.persistence -}}
+{{- if and .Values.tenableConnector.enabled $p.enabled (not $p.existingClaim) }}
+# The connector's identity and outbox. Holds a credential: back it up like
+# one. Kept when the release is uninstalled (tenableConnector.persistence
+# .keepOnUninstall, default true): delete it by hand.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "openctem.tenableConnectorFullname" . }}
+  labels:
+    {{- include "openctem.tenableConnectorLabels" . | nindent 4 }}
+  {{- if $p.keepOnUninstall }}
+  annotations:
+    helm.sh/resource-policy: keep
+  {{- end }}
+spec:
+  accessModes:
+    {{- toYaml $p.accessModes | nindent 4 }}
+  {{- with $p.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $p.size | quote }}
+{{- end }}

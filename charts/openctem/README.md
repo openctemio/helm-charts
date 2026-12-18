@@ -1106,6 +1106,64 @@ helm upgrade openctem charts/openctem -n openctem -f values.yaml \
 | `sensor.writableDirs` / `.writableDirsSizeLimit` | `/tmp` / empty | `emptyDir`s mounted over the read-only root filesystem. Besides its data volume the sensor writes only `/tmp`: each scan runs with its own home directory there, and `XDG_CONFIG_HOME` / `XDG_CACHE_HOME` point the tools' configuration and cache there. Do not add `/home/openctem`: it holds the nuclei-templates release baked into the image, which the sensor scans with until its first content refresh (and for good on a host that cannot download one). |
 | `sensor.extraVolumes` / `.extraVolumeMounts` | `[]` | Extra volumes for the sensor container (for example a host directory holding the kill switch file). |
 
+## Bundled Tenable.sc connector (optional)
+
+`tenableConnector.enabled=true` runs one small container, the Tenable.sc
+connector (`ghcr.io/openctemio/connector-tenable`, managed mode, v0.3.0 and
+later), next to the platform. It enrolls as a sensor of the release's single
+organization. When an organization picks "This platform" in the Tenable.sc
+integration dialog, the platform sends it the organization's Tenable.sc address
+and API keys per job (sealed); the connector holds no keys at rest.
+
+It is off by default (opt-in, like the bundled sensor) and does nothing until an
+organization picks "This platform". A release with more than one organization
+never uses it. The organization must exist first, because the registration Job
+registers nothing (it prints a notice) until then:
+
+```bash
+# organization created already (console, or the bootstrap Job at install):
+helm upgrade my-release openctem/openctem --reuse-values \
+  --set tenableConnector.enabled=true \
+  --set tenableConnector.apiUrl=https://openctem.example.com \
+  --set 'tenableConnector.denyRanges={10.42.0.0/16,10.43.0.0/16}'
+```
+
+At install, enable it in the same command only when the bootstrap Job creates
+the organization (`admin.*`). Needs a platform release whose `bootstrap-admin`
+has `connector-token -from-env`.
+
+What the chart renders:
+
+- A Secret with the enrollment token (`octe_` and 49 letters or digits), made
+  once and kept across upgrades; `tenableConnector.existingSecret` uses yours.
+  It is a hook resource (pre-install, pre-upgrade), so it also exists when the
+  first `helm upgrade` registers it; `helm uninstall` leaves it behind.
+- A registration Job (post-install and pre-upgrade, after the bootstrap Job and
+  the migrations) running `bootstrap-admin connector-token -if-missing
+  -optional -from-env`. On an upgrade the token is registered before the
+  connector Deployment is updated; every release revision restarts the
+  connector, which enrolls right after.
+- A Deployment: one replica, Recreate, non-root (65532), read-only root file
+  system, all capabilities dropped, default seccomp, no service account token,
+  no database or API secret in its environment. Its identity and outbox live on
+  a PersistentVolumeClaim (a credential: back it up). With persistence off it
+  is an emptyDir and a restarted pod cannot enroll again.
+- A NetworkPolicy: no ingress; egress to DNS, the bundled gateway and the
+  network (`tenableConnector.networkPolicy.tenableCIDRs`, default the internet)
+  minus `tenableConnector.denyRanges`. PostgreSQL, Redis and the API pods are
+  not reachable.
+
+Set `tenableConnector.denyRanges` to this cluster's pod and service CIDRs
+(required with `api.appEnv=production`): the connector refuses a Tenable.sc
+address inside them, so an organization cannot aim it at the datastores.
+`sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
+platform through its gateway or ingress, and the job-signing pin is
+`sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.47.0 (bundled Tenable.sc connector)
+
+No change unless you set `tenableConnector.enabled=true` (see above).
+
 ## Upgrading to 0.46.0 (OpenCTEM v0.31.0)
 
 Chart 0.46.0 moves `appVersion` from v0.30.0 to v0.31.0 and the bundled sensor
@@ -2329,6 +2387,47 @@ description from its `# --` comment (generated with
 | `sensor.workspaces.sizeLimit` | string | `"2Gi"` | storageLayout split: size limit of the emptyDir the sensor runs jobs in (/var/lib/openctem/workspaces). Lost with the pod. The sensor's local store (the key that encrypts the outbox) lives on the state volume at state/store, so keep the state and outbox volumes together: an outbox that outlives its state volume cannot be read. |
 | `sensor.writableDirs` | list | `["/tmp"]` | Writable emptyDirs mounted over the read-only root filesystem. Besides its state, content and outbox volumes the sensor writes only /tmp: each scan runs with its own home directory there, and the tools' configuration and cache go there too (XDG_CONFIG_HOME, XDG_CACHE_HOME). Do not mount over /home/openctem: it holds the nuclei-templates release baked into the image, which the sensor scans with until its first content refresh (and for good when it cannot download one). |
 | `sensor.writableDirsSizeLimit` | string | `""` | emptyDir size limit of each writable directory (empty: none). |
+| `tenableConnector.affinity` | object | `{}` |  |
+| `tenableConnector.apiUrl` | string | `""` | https URL of the platform through its gateway or ingress. Empty: the sensor.apiUrl. The connector never talks to the API pods directly. |
+| `tenableConnector.caFingerprint` | string | `""` | SHA-256 fingerprint of the platform's private CA (empty: the sensor.caFingerprint, else the system roots). |
+| `tenableConnector.denyRanges` | list | `[]` | CIDRs of this cluster's pod and service networks (and any other network the connector must never reach). It refuses a Tenable.sc address inside them and its NetworkPolicy excepts them, so a tenant cannot aim it at PostgreSQL, Redis or the API. Loopback and link-local (the cloud metadata service) are always refused. Required with api.appEnv=production. |
+| `tenableConnector.enabled` | bool | `false` | Run the connector. Disabled by default (opt-in), like the bundled sensor. It does nothing until an organization picks "This platform" in the Tenable.sc dialog, holds no keys at rest, and is never used by a release with more than one organization. The organization must exist first: create it, then `helm upgrade --set tenableConnector.enabled=true`, or enable it at install when the bootstrap Job creates the organization (admin.*). Until the organization exists the registration Job prints a notice and registers nothing. |
+| `tenableConnector.existingSecret` | string | `""` | Pre-created Secret holding the enrollment token (octe_ and 49 letters or digits). Empty: the chart makes one and keeps it across upgrades. |
+| `tenableConnector.existingSecretKey` | string | `"token"` | Key in that Secret. |
+| `tenableConnector.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>). |
+| `tenableConnector.image.pullPolicy` | string | `"IfNotPresent"` |  |
+| `tenableConnector.image.repository` | string | `"ghcr.io/openctemio/connector-tenable"` |  |
+| `tenableConnector.image.tag` | string | `"v0.3.0"` | Connector image tag. Versioned separately from the platform. |
+| `tenableConnector.jobSigning` | object | `{"keys":[],"root":""}` | The job-signing pin, as sensor.jobSigning (empty: sensor.jobSigning, else the chart signer's own key when sensor.enabled). Required with api.appEnv=production. |
+| `tenableConnector.networkPolicy.egress.extra` | list | `[]` | Extra egress rules (NetworkPolicyEgressRule list), for example an ingress controller inside the cluster. |
+| `tenableConnector.networkPolicy.enabled` | bool | `true` | Render the connector's NetworkPolicy (no ingress; egress to DNS, the gateway and the addresses below, never the datastores). |
+| `tenableConnector.networkPolicy.tenableCIDRs` | list | `[]` | Where the connector may reach the platform and Tenable.sc. Empty: the whole internet minus denyRanges. Give explicit CIDRs (the Tenable.sc server and the platform's address) to narrow it; never list cluster ranges here. |
+| `tenableConnector.nodeSelector` | object | `{}` |  |
+| `tenableConnector.persistence.accessModes[0]` | string | `"ReadWriteOnce"` |  |
+| `tenableConnector.persistence.enabled` | bool | `true` | Keep the connector's identity and outbox on a PersistentVolumeClaim. Off: an emptyDir, and a restarted pod cannot enroll again because its token is spent. Holds a credential: back it up like one. |
+| `tenableConnector.persistence.existingClaim` | string | `""` | Use this pre-created claim instead of creating one. |
+| `tenableConnector.persistence.keepOnUninstall` | bool | `true` | Keep the claim when the release is uninstalled (helm.sh/resource-policy: keep). |
+| `tenableConnector.persistence.size` | string | `"128Mi"` |  |
+| `tenableConnector.persistence.storageClass` | string | `""` | Empty: the cluster's default StorageClass. |
+| `tenableConnector.podAnnotations` | object | `{}` |  |
+| `tenableConnector.podLabels` | object | `{}` |  |
+| `tenableConnector.podSecurityContext.fsGroup` | int | `65532` |  |
+| `tenableConnector.podSecurityContext.fsGroupChangePolicy` | string | `"OnRootMismatch"` |  |
+| `tenableConnector.podSecurityContext.runAsGroup` | int | `65532` |  |
+| `tenableConnector.podSecurityContext.runAsNonRoot` | bool | `true` |  |
+| `tenableConnector.podSecurityContext.runAsUser` | int | `65532` |  |
+| `tenableConnector.podSecurityContext.seccompProfile.type` | string | `"RuntimeDefault"` |  |
+| `tenableConnector.resources.limits.cpu` | string | `"500m"` |  |
+| `tenableConnector.resources.limits.memory` | string | `"256Mi"` |  |
+| `tenableConnector.resources.requests.cpu` | string | `"50m"` |  |
+| `tenableConnector.resources.requests.memory` | string | `"64Mi"` |  |
+| `tenableConnector.securityContext.allowPrivilegeEscalation` | bool | `false` |  |
+| `tenableConnector.securityContext.capabilities.drop[0]` | string | `"ALL"` |  |
+| `tenableConnector.securityContext.readOnlyRootFilesystem` | bool | `true` |  |
+| `tenableConnector.securityContext.runAsGroup` | int | `65532` |  |
+| `tenableConnector.securityContext.runAsNonRoot` | bool | `true` |  |
+| `tenableConnector.securityContext.runAsUser` | int | `65532` |  |
+| `tenableConnector.tolerations` | list | `[]` |  |
 | `tests.enabled` | bool | `true` |  |
 | `tests.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `tests.image.repository` | string | `"busybox"` | Small image with wget (busybox). Pinned for reproducibility. |

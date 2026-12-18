@@ -21,6 +21,7 @@ check() { # name helm-args...
 }
 
 check "dev/eval defaults" --set api.appEnv=development
+check "Tenable.sc connector (Secret, Job, Deployment, claim, NetworkPolicy)" --set api.appEnv=development --set tenableConnector.enabled=true --set tenableConnector.apiUrl=https://openctem.example.com --set 'tenableConnector.denyRanges={10.42.0.0/16}'
 check "sensor (pairing)" --set api.appEnv=development --set sensor.enabled=true --set sensor.allowInsecureHTTP=true
 check "sensor (API key, local policy, outbox volume), NetworkPolicy, monitoring" \
   --set api.appEnv=development --set sensor.enabled=true --set sensor.allowInsecureHTTP=true --set sensor.apiKey=octs_test \

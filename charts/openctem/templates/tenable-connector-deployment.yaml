@@ -1,0 +1,184 @@
+{{- /*
+The bundled Tenable.sc connector: one container that enrolls as an
+organization sensor and, once an organization picks "This platform" in the
+Tenable.sc integration dialog, runs that organization's Tenable.sc jobs. It
+holds no keys at rest: the platform seals them per job.
+
+Threat model: the connector calls an address the organization chose. It has
+no database, Redis or API secret, no service account token, no ingress, a
+read-only root file system and no capabilities; its NetworkPolicy refuses the
+datastores and API pods, and TENABLE_SC_DENY_RANGES makes it refuse a
+Tenable.sc address inside the cluster's own networks.
+*/ -}}
+{{- if .Values.tenableConnector.enabled }}
+{{- $tc := .Values.tenableConnector -}}
+{{- $sensor := include "openctem.sensor" . | fromYaml -}}
+{{- $apiUrl := include "openctem.tenableConnectorApiUrl" . -}}
+{{- $deny := include "openctem.tenableConnectorDenyRanges" . | fromJsonArray -}}
+{{- $js := include "openctem.tenableConnectorJobSigning" . | fromJson -}}
+{{- $pinValues := or $js.root $js.keys -}}
+{{- $pinSigner := and (not $pinValues) (include "openctem.signerPublishForSensor" .) -}}
+{{- $p := $tc.persistence -}}
+{{- $claim := $p.existingClaim | default (include "openctem.tenableConnectorFullname" .) -}}
+{{- if $pinValues }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "openctem.tenableConnectorFullname" . }}-job-signing
+  labels:
+    {{- include "openctem.tenableConnectorLabels" . | nindent 4 }}
+data:
+  {{- with $js.root }}
+  root: {{ . | quote }}
+  {{- end }}
+  {{- with $js.keys }}
+  keys: {{ join "\n" . | quote }}
+  {{- end }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "openctem.tenableConnectorFullname" . }}
+  labels:
+    {{- include "openctem.tenableConnectorLabels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # One identity on one volume: the old pod stops before the new one starts.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "openctem.tenableConnectorSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # Every release revision restarts the connector: it enrolls right
+        # after the pre-upgrade registration of its token.
+        openctem.io/release-revision: {{ .Release.Revision | quote }}
+        {{- if $pinValues }}
+        checksum/job-signing: {{ toJson $js | sha256sum }}
+        {{- end }}
+        {{- with $tc.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "openctem.tenableConnectorLabels" . | nindent 8 }}
+        {{- with $tc.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      # It never calls the Kubernetes API: no service account token.
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $tc.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: connector
+          {{- with $tc.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: {{ include "openctem.image" (dict "image" $tc.image "root" . "requireTag" "tenableConnector.image.tag is required (the connector is versioned separately from the platform)") | quote }}
+          imagePullPolicy: {{ $tc.image.pullPolicy }}
+          env:
+            - name: SENSOR_API_URL
+              value: {{ $apiUrl | quote }}
+            - name: SENSOR_NAME
+              value: "platform-tenable-sc"
+            # The token is read from the mounted Secret file, never from the
+            # environment.
+            - name: SENSOR_ENROLLMENT_TOKEN_FILE
+              value: /var/run/secrets/openctem/enrollment/token
+            {{- if $js.root }}
+            - name: SENSOR_JOB_SIGNING_ROOT_FILE
+              value: /etc/openctem/job-signing/root
+            {{- end }}
+            {{- if $js.keys }}
+            - name: SENSOR_JOB_SIGNING_KEYS_FILE
+              value: /etc/openctem/job-signing/keys
+            {{- else if $pinSigner }}
+            - name: SENSOR_JOB_SIGNING_KEYS_FILE
+              value: /etc/openctem/job-signing/signer.pub
+            {{- end }}
+            {{- with ($tc.caFingerprint | default $sensor.caFingerprint) }}
+            - name: SENSOR_CA_FINGERPRINT
+              value: {{ . | quote }}
+            {{- end }}
+            - name: SENSOR_STATE_DIR
+              value: /var/lib/openctem/state
+            - name: SENSOR_OUTBOX_DIR
+              value: /var/lib/openctem/outbox
+            - name: TENABLE_SC_MANAGED
+              value: "1"
+            - name: TENABLE_SC_DENY_RANGES
+              value: {{ join "," $deny | quote }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: data
+              mountPath: /var/lib/openctem
+            - name: enrollment-token
+              mountPath: /var/run/secrets/openctem/enrollment
+              readOnly: true
+            {{- if or $pinValues $pinSigner }}
+            - name: job-signing
+              mountPath: /etc/openctem/job-signing
+              readOnly: true
+            {{- end }}
+          {{- with $tc.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: data
+          {{- if $p.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $claim }}
+          {{- else }}
+          # WARNING: the identity is lost with the pod; the spent token cannot
+          # enroll a new one. Set tenableConnector.persistence.enabled=true.
+          emptyDir: {}
+          {{- end }}
+        # Readable by the pod's group only, never writable.
+        - name: enrollment-token
+          secret:
+            secretName: {{ include "openctem.tenableConnectorSecretName" . }}
+            defaultMode: 0440
+            items:
+              - key: {{ include "openctem.tenableConnectorSecretKey" . }}
+                path: token
+        {{- if $pinValues }}
+        - name: job-signing
+          configMap:
+            name: {{ include "openctem.tenableConnectorFullname" . }}-job-signing
+            defaultMode: 0444
+        {{- else if $pinSigner }}
+        - name: job-signing
+          configMap:
+            name: {{ include "openctem.signerPubConfigMap" . }}
+            defaultMode: 0444
+            items:
+              - key: signer.pub
+                path: signer.pub
+        {{- end }}
+      {{- with $tc.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $tc.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $tc.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

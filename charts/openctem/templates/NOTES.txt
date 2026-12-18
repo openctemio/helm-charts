@@ -318,3 +318,22 @@ Platform console: Deployment/Service `{{ include "openctem.consoleFullname" . }}
   Settings → Sensors; its Setup & health checklist lists each one with the fix (needs a sensor that
   sends a config report; older ones show a checklist derived from the heartbeat).
 {{- end }}
+{{- if .Values.tenableConnector.enabled }}
+
+Bundled Tenable.sc connector ({{ include "openctem.tenableConnectorFullname" . }}):
+- It does nothing until an organization picks "This platform" in the Tenable.sc integration dialog,
+  and a release with more than one organization never uses it. The organization must exist: the
+  registration Job registers nothing (and prints a notice) until then. Create it, then run
+  `helm upgrade --set tenableConnector.enabled=true` again.
+{{- if .Values.tenableConnector.denyRanges }}
+- Tenable.sc addresses refused: {{ join ", " .Values.tenableConnector.denyRanges }} (plus loopback and link-local).
+{{- else }}
+- WARNING: tenableConnector.denyRanges is empty. Set it to this cluster's pod and service CIDRs, so a
+  Tenable.sc address inside them (the database, Redis, the API) is refused and the NetworkPolicy
+  excepts them. Only loopback and link-local are refused now.
+{{- end }}
+{{- if not .Values.tenableConnector.persistence.enabled }}
+- WARNING: the connector's identity is an emptyDir. A restarted pod cannot enroll again, because its
+  token is spent. Set tenableConnector.persistence.enabled=true.
+{{- end }}
+{{- end }}

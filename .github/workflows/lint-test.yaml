@@ -106,6 +106,10 @@ jobs:
           # pins; production refuses a sensor without the offline root.
           tests/sensor-job-signing/run.sh
 
+      - name: Bundled Tenable.sc connector (render checks)
+        run: |
+          tests/tenable-connector/run.sh
+
       - name: Bundled sensor pairing code, http refusal, kept volume (render checks)
         run: |
           # sensor.pairingCode / pairingCodeExistingSecret, the refusal of

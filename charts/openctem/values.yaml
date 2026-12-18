@@ -1980,3 +1980,108 @@ sensor:
   nodeSelector: {}
   tolerations: []
   affinity: {}
+
+# =============================================================================
+# The bundled Tenable.sc connector. One small container that enrolls as an
+# organization sensor and runs Tenable.sc jobs for the organization that picks
+# "This platform" in the Tenable.sc integration dialog. Needs the connector
+# image's managed mode (v0.3.0) and an OpenCTEM release whose bootstrap-admin
+# has `connector-token -from-env`.
+# =============================================================================
+tenableConnector:
+  # -- Run the connector. Disabled by default (opt-in), like the bundled
+  #    sensor. It does nothing until an organization picks "This platform" in
+  #    the Tenable.sc dialog, holds no keys at rest, and is never used by a
+  #    release with more than one organization. The organization must exist
+  #    first: create it, then `helm upgrade --set tenableConnector.enabled=true`,
+  #    or enable it at install when the bootstrap Job creates the organization
+  #    (admin.*). Until the organization exists the registration Job prints a
+  #    notice and registers nothing.
+  enabled: false
+  image:
+    repository: ghcr.io/openctemio/connector-tenable
+    # -- Connector image tag. Versioned separately from the platform.
+    tag: "v0.3.0"
+    # -- Pin by digest (sha256:<64 hex>).
+    digest: ""
+    pullPolicy: IfNotPresent
+  # -- https URL of the platform through its gateway or ingress. Empty: the
+  #    sensor.apiUrl. The connector never talks to the API pods directly.
+  apiUrl: ""
+  # -- CIDRs of this cluster's pod and service networks (and any other network
+  #    the connector must never reach). It refuses a Tenable.sc address inside
+  #    them and its NetworkPolicy excepts them, so a tenant cannot aim it at
+  #    PostgreSQL, Redis or the API. Loopback and link-local (the cloud
+  #    metadata service) are always refused. Required with api.appEnv=production.
+  denyRanges: []
+  # -- SHA-256 fingerprint of the platform's private CA (empty: the
+  #    sensor.caFingerprint, else the system roots).
+  caFingerprint: ""
+  # -- Pre-created Secret holding the enrollment token (octe_ and 49 letters
+  #    or digits). Empty: the chart makes one and keeps it across upgrades.
+  existingSecret: ""
+  # -- Key in that Secret.
+  existingSecretKey: token
+  # -- The job-signing pin, as sensor.jobSigning (empty: sensor.jobSigning,
+  #    else the chart signer's own key when sensor.enabled). Required with
+  #    api.appEnv=production.
+  jobSigning:
+    root: ""
+    keys: []
+  persistence:
+    # -- Keep the connector's identity and outbox on a PersistentVolumeClaim.
+    #    Off: an emptyDir, and a restarted pod cannot enroll again because its
+    #    token is spent. Holds a credential: back it up like one.
+    enabled: true
+    # -- Use this pre-created claim instead of creating one.
+    existingClaim: ""
+    size: 128Mi
+    # -- Empty: the cluster's default StorageClass.
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    # -- Keep the claim when the release is uninstalled
+    #    (helm.sh/resource-policy: keep).
+    keepOnUninstall: true
+  networkPolicy:
+    # -- Render the connector's NetworkPolicy (no ingress; egress to DNS, the
+    #    gateway and the addresses below, never the datastores).
+    enabled: true
+    # -- Where the connector may reach the platform and Tenable.sc. Empty: the
+    #    whole internet minus denyRanges. Give explicit CIDRs (the Tenable.sc
+    #    server and the platform's address) to narrow it; never list cluster
+    #    ranges here.
+    tenableCIDRs: []
+    egress:
+      # -- Extra egress rules (NetworkPolicyEgressRule list), for example an
+      #    ingress controller inside the cluster.
+      extra: []
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    capabilities:
+      drop:
+        - ALL
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}

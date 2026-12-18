@@ -1,0 +1,107 @@
+{{- /*
+Registers the connector's enrollment token with the platform: `bootstrap-admin
+connector-token -if-missing -optional -from-env`. The API stores the token's
+keyed hash (valid 30 days, spent by the connector's first start). Exit 0 when
+registered, already registered, spent, or not applicable (no organization yet,
+or several organizations: a notice is printed). Exit 1 is a real error.
+
+Hook order: post-install after the bootstrap Job (5), pre-upgrade after the
+migrations (-5), so on an upgrade the token is registered before the
+connector's Deployment is updated and it enrolls right after. Create the
+organization first, then `helm upgrade --set tenableConnector.enabled=true`
+(or enable it at install when the bootstrap Job creates the organization).
+*/ -}}
+{{- if .Values.tenableConnector.enabled }}
+{{- $secretName := include "openctem.tenableConnectorSecretName" . -}}
+{{- $secretKey := include "openctem.tenableConnectorSecretKey" . -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "openctem.apiFullname" . }}-tenable-connector-registration
+  labels:
+    {{- include "openctem.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tenable-connector-registration
+  annotations:
+    "helm.sh/hook": post-install,pre-upgrade
+    "helm.sh/hook-weight": "6"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "openctem.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: tenable-connector-registration
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      restartPolicy: Never
+      serviceAccountName: {{ include "openctem.apiServiceAccountName" . }}
+      automountServiceAccountToken: false
+      {{- with .Values.api.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: registration
+          image: {{ include "openctem.image" (dict "image" .Values.api.image "root" . "defaultTag" .Chart.AppVersion) | quote }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          {{- with .Values.api.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          command: ["/app/bootstrap-admin"]
+          args:
+            - "connector-token"
+            - "-if-missing"
+            - "-optional"
+            - "-from-env"
+            - "TENABLE_CONNECTOR_ENROLLMENT_TOKEN"
+            - "-ttl"
+            - "720h"
+            - "-name"
+            - "platform-tenable-sc"
+          env:
+            {{- include "openctem.bootstrapDbEnv" . | nindent 12 }}
+            # The token is stored as the keyed hash the API checks: the API's
+            # encryption key (and SENSOR_KEY_PEPPER when api.extraEnv sets it).
+            - name: APP_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "openctem.apiEncryptionSecretName" . }}
+                  key: {{ include "openctem.apiEncryptionSecretKey" . }}
+            - name: TENABLE_CONNECTOR_ENROLLMENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ $secretKey }}
+            {{- if .Values.api.extraEnv }}
+            {{- include "openctem.apiExtraEnv" . | nindent 12 }}
+            {{- end }}
+          {{- if .Values.api.extraEnvFrom }}
+          envFrom:
+            {{- toYaml .Values.api.extraEnvFrom | nindent 12 }}
+          {{- end }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- with include "openctem.dbCaVolumeMount" . }}
+            {{- . | trim | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- with include "openctem.dbCaVolume" . }}
+        {{- . | trim | nindent 8 }}
+        {{- end }}
+{{- end }}

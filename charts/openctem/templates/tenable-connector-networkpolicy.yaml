@@ -1,0 +1,80 @@
+{{- /*
+The bundled Tenable.sc connector's NetworkPolicy.
+
+Threat model: the organization chooses the Tenable.sc address, so the
+connector must not be steerable at the platform's own datastores. No ingress
+at all (it serves nothing). Egress only to
+  - DNS (port 53),
+  - the bundled gateway with gateway.mode=caddy (the https platform URL),
+  - Tenable.sc and the platform over the network: tenableConnector
+    .networkPolicy.tenableCIDRs (default 0.0.0.0/0 and ::/0) minus, in the
+    default case, tenableConnector.denyRanges and the built-in loopback and
+    link-local ranges,
+  - tenableConnector.networkPolicy.egress.extra.
+PostgreSQL, Redis, the API pods and every other in-cluster pod are not
+listed, so they are refused; their addresses lie in denyRanges.
+*/ -}}
+{{- if and .Values.tenableConnector.enabled .Values.tenableConnector.networkPolicy.enabled }}
+{{- $np := .Values.tenableConnector.networkPolicy -}}
+{{- $v4 := list -}}
+{{- $v6 := list -}}
+{{- range $c := (include "openctem.tenableConnectorDenyRanges" . | fromJsonArray) -}}
+{{- if contains ":" $c -}}
+{{- $v6 = append $v6 $c -}}
+{{- else -}}
+{{- $v4 = append $v4 $c -}}
+{{- end -}}
+{{- end -}}
+{{- $gwMode := include "openctem.gatewayMode" . -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "openctem.tenableConnectorFullname" . }}
+  labels:
+    {{- include "openctem.tenableConnectorLabels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "openctem.tenableConnectorSelectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  # No ingress rule: nothing may connect to the connector.
+  egress:
+    # DNS.
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    {{- if eq $gwMode "caddy" }}
+    # The bundled gateway (the https platform URL through it).
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "openctem.gatewaySelectorLabels" . | nindent 14 }}
+      ports:
+        - port: 443
+          protocol: TCP
+    {{- end }}
+    # Tenable.sc and the platform's public address.
+    - to:
+        {{- if $np.tenableCIDRs }}
+        {{- range $c := $np.tenableCIDRs }}
+        - ipBlock:
+            cidr: {{ $c | quote }}
+        {{- end }}
+        {{- else }}
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml $v4 | nindent 14 }}
+        - ipBlock:
+            cidr: ::/0
+            except:
+              {{- toYaml $v6 | nindent 14 }}
+        {{- end }}
+    {{- with $np.egress.extra }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

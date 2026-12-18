@@ -3,6 +3,52 @@ entries:
   openctem:
   - annotations:
       artifacthub.io/changes: |
+        - kind: added
+          description: "tenableConnector.enabled (default false) runs the bundled Tenable.sc connector (image connector-tenable v0.3.0): enrollment token Secret, registration Job (connector-token), hardened Deployment and a NetworkPolicy that never reaches the datastores. Needs the platform release with `bootstrap-admin connector-token -from-env`"
+        - kind: changed
+          description: "appVersion v0.31.0: the API, web, console, migrations and gateway images move up. No new required value; the gateway files are unchanged since v0.30.0 and the Prometheus alert rules gain FeedStale, FeedFreshness and DashboardFactsParked"
+        - kind: changed
+          description: "The bundled sensor moves to v0.43.0, which adds the edge mode. The seccomp profile file is unchanged"
+        - kind: added
+          description: "Platform v0.31.0 migrations add the edge link tables (edge_links, edge_sync_objects) and two columns on finding_source_records; they run in the existing pre-upgrade Job"
+      artifacthub.io/license: Apache-2.0
+    apiVersion: v2
+    appVersion: v0.31.0
+    created: "2026-12-18T10:17:29.385708943Z"
+    dependencies:
+    - condition: postgresql.enabled
+      name: postgresql
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 18.5.6
+    - condition: redis.enabled
+      name: redis
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 25.3.2
+    description: 'OpenCTEM (Continuous Threat Exposure Management) platform: the API,
+      the web console, database migrations and an optional co-located scanning sensor,
+      plus optional PostgreSQL and Redis for evaluation.'
+    digest: 9abee74a27b1d439d4ff2e12c76d5b5e1890ff7a90d89db97e848d599dfeea76
+    home: https://openctem.io
+    icon: https://docs.openctem.io/brand/app-icon.svg
+    keywords:
+    - security
+    - ctem
+    - exposure-management
+    - vulnerability-management
+    maintainers:
+    - email: info@openctem.io
+      name: OpenCTEM
+      url: https://openctem.io
+    name: openctem
+    sources:
+    - https://github.com/openctemio/helm-charts
+    - https://github.com/openctemio/openctem
+    type: application
+    urls:
+    - https://github.com/openctemio/helm-charts/releases/download/openctem-0.47.0/openctem-0.47.0.tgz
+    version: 0.47.0
+  - annotations:
+      artifacthub.io/changes: |
         - kind: changed
           description: "appVersion v0.31.0: the API, web, console, migrations and gateway images move up. No new required value; the gateway files are unchanged since v0.30.0 and the Prometheus alert rules gain FeedStale, FeedFreshness and DashboardFactsParked"
         - kind: changed
@@ -2066,4 +2112,4 @@ entries:
     urls:
     - https://github.com/openctemio/helm-charts/releases/download/openctem-0.1.1/openctem-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-08T01:44:37.532401832Z"
+generated: "2026-12-18T10:17:29.385960763Z"

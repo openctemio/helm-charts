@@ -45,7 +45,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.42.0 and 0.42.1 | v0.22.0 | same |
 | 0.43.0 - 0.44.0 | v0.23.0 | `ghcr.io/openctemio/openctem-server` instead of `openctem-api`; the others as before |
 | 0.45.0 | v0.30.0 | same |
-| 0.46.0 and later | v0.31.0 | same |
+| 0.46.0 and 0.47.0 | v0.31.0 | same |
+| 0.48.0 and later | v0.34.0 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1160,7 +1161,18 @@ address inside them, so an organization cannot aim it at the datastores.
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
 
-## Upgrading to 0.48.0 (console site behind a load balancer)
+## Upgrading to 0.48.0 (OpenCTEM v0.34.0, console site behind a load balancer)
+
+Chart 0.48.0 moves `appVersion` from v0.31.0 to v0.34.0 and the bundled sensor
+(`sensor.image.tag`) from v0.43.0 to v0.43.2. The image names are unchanged.
+The platform migrations of v0.32.0 to v0.34.0 run in the existing pre-upgrade
+Job; back up the database first as usual. The bundled gateway files now carry
+the console peer rules: inside the pod, the console site refuses direct peers
+on the pod's own network unless they are listed in `gateway.caddy.frontProxies`.
+The `SSO_ENTRA_*` variables are gone from the platform: set Microsoft Entra ID
+per organization in the console (an `api.extraEnv` entry with that prefix stops
+the API at start).
+
 
 With the console site on (`gateway.mode=caddy`) and published through a
 `LoadBalancer` or `NodePort` Service, a private range in `admin.allowedCidrs`
@@ -2342,7 +2354,7 @@ description from its `# --` comment (generated with
 | `sensor.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>): rendered as repository:tag@digest, the digest is what the runtime pulls (the tag stays for people). Empty: pull by tag. |
 | `sensor.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `sensor.image.repository` | string | `"ghcr.io/openctemio/sensor"` |  |
-| `sensor.image.tag` | string | `"v0.43.0"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
+| `sensor.image.tag` | string | `"v0.43.2"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
 | `sensor.instanceEnrollment.existingSecret` | string | `""` | Pre-created Secret holding the token (octe_ and 49 letters or digits) instead of the generated one, for GitOps. |
 | `sensor.instanceEnrollment.existingSecretKey` | string | `""` | Key within the secret. Empty: "token". |
 | `sensor.jobSigning.exporter.image` | string | see `values.yaml` | Image of the exporter: it needs sh and curl. |

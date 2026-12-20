@@ -356,7 +356,17 @@ expect "sensors: mTLS upstream on 9443" 'name: SENSOR_MTLS_UPSTREAM
 gwadm="$(awk '/name: t-openctem-gateway-admin$/,/^---/' <<<"$out")"
 expect "console: console Service ClusterIP" "type: ClusterIP" "$gwadm"
 expect "console: console Service port" "port: 8443" "$gwadm"
-out="$(render "${CAD[@]}" --set admin.site.mode=host --set admin.site.host=admin.ctem.example.com)"
+# A console site behind a LoadBalancer/NodePort Service with private ranges in
+# the allow-list: refused unless the client address is known to survive.
+HOSTMODE=(--set admin.site.mode=host --set admin.site.host=admin.ctem.example.com)
+refuse "console: host mode on the LoadBalancer with private ranges needs a confirmation" "admin.loadBalancerPreservesSource=true" "${CAD[@]}" "${HOSTMODE[@]}"
+refuse "console: port mode on a NodePort with private ranges needs a confirmation" "lists the private range 10.0.0.0/8" "${CAD[@]}" --set admin.site.service.type=NodePort
+refuse "console: a private IPv6 range counts too" "lists the private range fd00::/8" "${CAD[@]}" --set admin.site.service.type=LoadBalancer --set "admin.allowedCidrs={203.0.113.0/24,fd00::/8}"
+expect "console: own public ranges only render" "kind: Deployment" "$(render "${CAD[@]}" "${HOSTMODE[@]}" --set "admin.allowedCidrs={203.0.113.0/24}")"
+expect "console: front proxies render" "kind: Deployment" "$(render "${CAD[@]}" "${HOSTMODE[@]}" --set "gateway.caddy.frontProxies={10.0.0.10/32}")"
+expect "console: a ClusterIP gateway Service renders" "kind: Deployment" "$(render "${CAD[@]}" "${HOSTMODE[@]}" --set gateway.caddy.service.type=ClusterIP)"
+expect "console: port mode on ClusterIP (default) renders" "kind: Deployment" "$(render "${CAD[@]}")"
+out="$(render "${CAD[@]}" "${HOSTMODE[@]}" --set admin.loadBalancerPreservesSource=true)"
 expect "console: host mode" 'name: OPENCTEM_ADMIN_SITE
               value: "host"' "$out"
 expect "console: host mode name" 'name: OPENCTEM_ADMIN_HOST
@@ -435,7 +445,7 @@ apidep() { only api-deployment.yaml "$@"; }
 expect "console origin: port mode, gateway host on admin.site.port" 'name: ADMIN_PUBLIC_URL
               value: https://ctem.example.com:8443' "$(apidep "${CAD[@]}")"
 expect "console origin: host mode" 'name: ADMIN_PUBLIC_URL
-              value: https://admin.example.com' "$(apidep "${CAD[@]}" --set admin.site.mode=host --set admin.site.host=admin.example.com)"
+              value: https://admin.example.com' "$(apidep "${CAD[@]}" --set admin.site.mode=host --set admin.site.host=admin.example.com --set admin.loadBalancerPreservesSource=true)"
 expect "console origin: admin.publicUrl wins" 'name: ADMIN_PUBLIC_URL
               value: https://console.example.org' "$(apidep "${CAD[@]}" --set admin.publicUrl=https://console.example.org/)"
 reject "console origin: api.extraEnv wins" 'value: https://ctem.example.com:8443' "$(apidep "${CAD[@]}" --set 'api.extraEnv[0].name=ADMIN_PUBLIC_URL' --set 'api.extraEnv[0].value=https://x.example.net')"

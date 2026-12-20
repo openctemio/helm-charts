@@ -45,7 +45,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.42.0 and 0.42.1 | v0.22.0 | same |
 | 0.43.0 - 0.44.0 | v0.23.0 | `ghcr.io/openctemio/openctem-server` instead of `openctem-api`; the others as before |
 | 0.45.0 | v0.30.0 | same |
-| 0.46.0 and later | v0.31.0 | same |
+| 0.46.0 and 0.47.0 | v0.31.0 | same |
+| 0.48.0 and later | v0.34.0 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1160,6 +1161,27 @@ address inside them, so an organization cannot aim it at the datastores.
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
 
+## Upgrading to 0.48.0 (OpenCTEM v0.34.0, console site behind a load balancer)
+
+Chart 0.48.0 moves `appVersion` from v0.31.0 to v0.34.0 and the bundled sensor
+(`sensor.image.tag`) from v0.43.0 to v0.43.2. The image names are unchanged.
+The platform migrations of v0.32.0 to v0.34.0 run in the existing pre-upgrade
+Job; back up the database first as usual. The bundled gateway files now carry
+the console peer rules: inside the pod, the console site refuses direct peers
+on the pod's own network unless they are listed in `gateway.caddy.frontProxies`.
+The `SSO_ENTRA_*` variables are gone from the platform: set Microsoft Entra ID
+per organization in the console (an `api.extraEnv` entry with that prefix stops
+the API at start).
+
+
+With the console site on (`gateway.mode=caddy`) and published through a
+`LoadBalancer` or `NodePort` Service, a private range in `admin.allowedCidrs`
+(the default) now stops the render until you confirm how client addresses
+arrive: name the proxies in front in `gateway.caddy.frontProxies`, or set
+`admin.loadBalancerPreservesSource=true` when the load balancer keeps the
+client's source address (`externalTrafficPolicy: Local` without source NAT, or
+the PROXY protocol). A ClusterIP console site is unchanged.
+
 ## Upgrading to 0.47.0 (bundled Tenable.sc connector)
 
 No change unless you set `tenableConnector.enabled=true` (see above).
@@ -1642,7 +1664,15 @@ The platform administration console moves off the public surface:
   pods reach that port. IPv6-only pods: `admin.listener.bindPodIP=false`.
 - **`admin.allowedCidrs`**: the client networks that may reach the console
   (`ADMIN_ALLOWED_CIDRS`; default private networks only). Add your office or
-  VPN range, or `0.0.0.0/0` and `::/0` for an internet-facing console.
+  VPN range, or `0.0.0.0/0` and `::/0` for an internet-facing console. When
+  the console site is published through a `LoadBalancer` or `NodePort`
+  Service (host mode on the gateway Service, or `admin.site.service.type`), the
+  render refuses private ranges in this list unless
+  `gateway.caddy.frontProxies` names the proxies in front or
+  `admin.loadBalancerPreservesSource=true` confirms that the load balancer keeps
+  client addresses (`externalTrafficPolicy: Local` without source NAT, or the
+  PROXY protocol). The bundled gateway also refuses direct peers on the pod's
+  own network unless they are trusted proxies.
 - **`admin.site`** (gateway.mode=caddy only, on by default): the bundled Caddy
   serves the console on its own site, on a second port of `gateway.host`
   (`admin.site.port`, 8444) behind the ClusterIP Service
@@ -2032,6 +2062,7 @@ description from its `# --` comment (generated with
 | `admin.listener.bindPodIP` | bool | `true` | Bind the pod IP (a private address, as the API requires). Set false for IPv6-only pods: the listener then binds every interface with ADMIN_LISTEN_ALLOW_ALL_INTERFACES=true; enable networkPolicy so only the console pods reach it. |
 | `admin.listener.enabled` | bool | `true` | Serve the console API on its own listener in the API pod (ADMIN_LISTEN_ADDR); the main port then answers 404 for /api/v1/admin. The console reaches it through the <api>-admin Service (ADMIN_API_URL). |
 | `admin.listener.port` | int | `8081` | Port of the console listener (plain HTTP, cluster-internal only). |
+| `admin.loadBalancerPreservesSource` | bool | `false` | Confirm that the Service publishing the console site (gateway.mode=caddy with a LoadBalancer or NodePort Service) keeps the client's source address (externalTrafficPolicy: Local on a load balancer that does not source-NAT, or the PROXY protocol). Without it the render refuses a private range in allowedCidrs there: a source-NATing load balancer would make every visitor look like a client of that range. |
 | `admin.publicUrl` | string | `""` | Public origin of the console (ADMIN_PUBLIC_URL): the origin console security keys and passkeys are registered for. Empty: derived from admin.site (https://<admin.site.host> in host mode; the gateway host on admin.site.port in port mode with gateway.mode=caddy); with neither, the API uses the origin of APP_URL. Changing it makes registered keys unusable. A name you already set in api.extraEnv wins. |
 | `admin.site.host` | string | `""` | The console's own DNS name, for mode=host (example: admin.example.com). |
 | `admin.site.mode` | string | `"port"` | How the console is reached: host: its own DNS name (admin.site.host, for example admin.example.com) on the gateway's port 443. RECOMMENDED for production: a different host is a different origin for the browser (the strongest isolation) and needs no extra port. port: a second port of gateway.host (admin.site.port) behind a ClusterIP Service (kubectl port-forward). Different ports are NOT a security control: browsers share cookies across ports of one host, so use it for evaluation or a private network. off: no console site (the console is not published). Only the bundled Caddy (gateway.mode=caddy) serves it; for ingress or httpRoute use console.ingress with mode=host. |
@@ -2323,7 +2354,7 @@ description from its `# --` comment (generated with
 | `sensor.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>): rendered as repository:tag@digest, the digest is what the runtime pulls (the tag stays for people). Empty: pull by tag. |
 | `sensor.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `sensor.image.repository` | string | `"ghcr.io/openctemio/sensor"` |  |
-| `sensor.image.tag` | string | `"v0.43.0"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
+| `sensor.image.tag` | string | `"v0.43.2"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
 | `sensor.instanceEnrollment.existingSecret` | string | `""` | Pre-created Secret holding the token (octe_ and 49 letters or digits) instead of the generated one, for GitOps. |
 | `sensor.instanceEnrollment.existingSecretKey` | string | `""` | Key within the secret. Empty: "token". |
 | `sensor.jobSigning.exporter.image` | string | see `values.yaml` | Image of the exporter: it needs sh and curl. |

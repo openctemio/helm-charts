@@ -37,7 +37,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git -C "$tmp" init -q
 git -C "$tmp" fetch -q --depth 1 "$PLATFORM_REPO" "$ref"
-sha="$(git -C "$tmp" rev-parse FETCH_HEAD)"
+sha="$(git -C "$tmp" rev-parse "FETCH_HEAD^{commit}")"
 # The Go backend directory is server/ since the rename after v0.20.x; older
 # refs (release tags up to v0.20.x) still have api/.
 src=server/deploy/gateway

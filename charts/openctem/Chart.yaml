@@ -28,6 +28,8 @@ maintainers:
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
+    - kind: changed
+      description: "Console site behind a LoadBalancer or NodePort Service: the render refuses private ranges in admin.allowedCidrs unless gateway.caddy.frontProxies names the proxies in front or admin.loadBalancerPreservesSource=true confirms the load balancer keeps client addresses (new value)"
     - kind: added
       description: "tenableConnector.enabled (default false) runs the bundled Tenable.sc connector (image connector-tenable v0.3.0): enrollment token Secret, registration Job (connector-token), hardened Deployment and a NetworkPolicy that never reaches the datastores. Needs the platform release with `bootstrap-admin connector-token -from-env`"
     - kind: changed
@@ -40,7 +42,7 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.47.0
+version: 0.48.0
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to

@@ -160,6 +160,17 @@ API Deployment, which every render includes.
 {{- if and (eq $mode "host") (not .Values.admin.site.host) (or (eq (include "openctem.gatewayMode" .) "caddy") .Values.console.ingress.enabled) -}}
 {{- fail "\n\nadmin.site.mode=host needs admin.site.host: the console's own DNS name (for example admin.example.com).\n" -}}
 {{- end -}}
+{{- if include "openctem.adminSiteOn" . -}}
+{{- $svc := .Values.gateway.caddy.service -}}
+{{- if eq $mode "port" -}}{{- $svc = .Values.admin.site.service -}}{{- end -}}
+{{- if and (has (toString $svc.type) (list "LoadBalancer" "NodePort")) (not .Values.gateway.caddy.frontProxies) (not .Values.admin.loadBalancerPreservesSource) -}}
+{{- range .Values.admin.allowedCidrs -}}
+{{- if regexMatch "^(10\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|192\\.168\\.|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.|[fF][cCdD][0-9a-fA-F]{0,2}:)" (toString .) -}}
+{{- fail (printf "\n\nThe console site is published through a %s Service and admin.allowedCidrs lists the private range %s. A load balancer or node that rewrites the client's source address to a private one (source NAT, externalTrafficPolicy: Cluster, an ingress or proxy in front) would make every visitor look like a client of that range. Either list your own networks only in admin.allowedCidrs, set gateway.caddy.frontProxies to the proxies in front (they then pass the client address), or confirm that the load balancer preserves client addresses (externalTrafficPolicy: Local on a load balancer that keeps the source, or the PROXY protocol) with admin.loadBalancerPreservesSource=true.\n" (toString $svc.type) (toString .)) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- end }}
 
 {{/* The console allow-list, space-separated. */}}

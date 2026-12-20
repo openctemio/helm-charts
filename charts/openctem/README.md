@@ -1160,6 +1160,16 @@ address inside them, so an organization cannot aim it at the datastores.
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
 
+## Upgrading to 0.48.0 (console site behind a load balancer)
+
+With the console site on (`gateway.mode=caddy`) and published through a
+`LoadBalancer` or `NodePort` Service, a private range in `admin.allowedCidrs`
+(the default) now stops the render until you confirm how client addresses
+arrive: name the proxies in front in `gateway.caddy.frontProxies`, or set
+`admin.loadBalancerPreservesSource=true` when the load balancer keeps the
+client's source address (`externalTrafficPolicy: Local` without source NAT, or
+the PROXY protocol). A ClusterIP console site is unchanged.
+
 ## Upgrading to 0.47.0 (bundled Tenable.sc connector)
 
 No change unless you set `tenableConnector.enabled=true` (see above).
@@ -1642,7 +1652,15 @@ The platform administration console moves off the public surface:
   pods reach that port. IPv6-only pods: `admin.listener.bindPodIP=false`.
 - **`admin.allowedCidrs`**: the client networks that may reach the console
   (`ADMIN_ALLOWED_CIDRS`; default private networks only). Add your office or
-  VPN range, or `0.0.0.0/0` and `::/0` for an internet-facing console.
+  VPN range, or `0.0.0.0/0` and `::/0` for an internet-facing console. When
+  the console site is published through a `LoadBalancer` or `NodePort`
+  Service (host mode on the gateway Service, or `admin.site.service.type`), the
+  render refuses private ranges in this list unless
+  `gateway.caddy.frontProxies` names the proxies in front or
+  `admin.loadBalancerPreservesSource=true` confirms that the load balancer keeps
+  client addresses (`externalTrafficPolicy: Local` without source NAT, or the
+  PROXY protocol). The bundled gateway also refuses direct peers on the pod's
+  own network unless they are trusted proxies.
 - **`admin.site`** (gateway.mode=caddy only, on by default): the bundled Caddy
   serves the console on its own site, on a second port of `gateway.host`
   (`admin.site.port`, 8444) behind the ClusterIP Service
@@ -2032,6 +2050,7 @@ description from its `# --` comment (generated with
 | `admin.listener.bindPodIP` | bool | `true` | Bind the pod IP (a private address, as the API requires). Set false for IPv6-only pods: the listener then binds every interface with ADMIN_LISTEN_ALLOW_ALL_INTERFACES=true; enable networkPolicy so only the console pods reach it. |
 | `admin.listener.enabled` | bool | `true` | Serve the console API on its own listener in the API pod (ADMIN_LISTEN_ADDR); the main port then answers 404 for /api/v1/admin. The console reaches it through the <api>-admin Service (ADMIN_API_URL). |
 | `admin.listener.port` | int | `8081` | Port of the console listener (plain HTTP, cluster-internal only). |
+| `admin.loadBalancerPreservesSource` | bool | `false` | Confirm that the Service publishing the console site (gateway.mode=caddy with a LoadBalancer or NodePort Service) keeps the client's source address (externalTrafficPolicy: Local on a load balancer that does not source-NAT, or the PROXY protocol). Without it the render refuses a private range in allowedCidrs there: a source-NATing load balancer would make every visitor look like a client of that range. |
 | `admin.publicUrl` | string | `""` | Public origin of the console (ADMIN_PUBLIC_URL): the origin console security keys and passkeys are registered for. Empty: derived from admin.site (https://<admin.site.host> in host mode; the gateway host on admin.site.port in port mode with gateway.mode=caddy); with neither, the API uses the origin of APP_URL. Changing it makes registered keys unusable. A name you already set in api.extraEnv wins. |
 | `admin.site.host` | string | `""` | The console's own DNS name, for mode=host (example: admin.example.com). |
 | `admin.site.mode` | string | `"port"` | How the console is reached: host: its own DNS name (admin.site.host, for example admin.example.com) on the gateway's port 443. RECOMMENDED for production: a different host is a different origin for the browser (the strongest isolation) and needs no extra port. port: a second port of gateway.host (admin.site.port) behind a ClusterIP Service (kubectl port-forward). Different ports are NOT a security control: browsers share cookies across ports of one host, so use it for evaluation or a private network. off: no console site (the console is not published). Only the bundled Caddy (gateway.mode=caddy) serves it; for ingress or httpRoute use console.ingress with mode=host. |

@@ -1248,6 +1248,13 @@ admin:
     - 172.16.0.0/12
     - 192.168.0.0/16
     - fc00::/7
+  # -- Confirm that the Service publishing the console site (gateway.mode=caddy
+  # with a LoadBalancer or NodePort Service) keeps the client's source address
+  # (externalTrafficPolicy: Local on a load balancer that does not source-NAT,
+  # or the PROXY protocol). Without it the render refuses a private range in
+  # allowedCidrs there: a source-NATing load balancer would make every visitor
+  # look like a client of that range.
+  loadBalancerPreservesSource: false
   # The console's own site on the bundled Caddy (gateway.mode=caddy), at the
   # root of its own origin (no /admin path). Never publish the console through
   # a public tunnel without a zero-trust (identity-aware) proxy in front.

@@ -2,5 +2,5 @@
 # at this commit. Do not edit it here: change the monorepo, then run
 # scripts/sync-monitoring.sh <ref>. CI (tests/monitoring/run.sh) fails when
 # the copy differs from this commit.
-commit=effc8a36ec128c60235eb0cb066c857602f16308
+commit=cefc743536c4ed4143a40e544f5cfe91d6774764
 source=deploy/observability/prometheus/rules/openctem.yml

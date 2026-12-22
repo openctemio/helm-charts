@@ -46,7 +46,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.43.0 - 0.44.0 | v0.23.0 | `ghcr.io/openctemio/openctem-server` instead of `openctem-api`; the others as before |
 | 0.45.0 | v0.30.0 | same |
 | 0.46.0 and 0.47.0 | v0.31.0 | same |
-| 0.48.0 and later | v0.34.0 | same |
+| 0.48.0 and 0.48.1 | v0.34.0 | same |
+| 0.49.0 and later | v0.35.0 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1160,6 +1161,30 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.49.0 (OpenCTEM v0.35.0)
+
+Chart 0.49.0 moves `appVersion` from v0.34.0 to v0.35.0. The image names, the
+bundled sensor (v0.43.2) and the gateway files are unchanged. The platform
+migrations of v0.35.0 run in the existing pre-upgrade Job; back up the database
+first as usual.
+
+- **`HTTPS_PROXY` and `NO_PROXY` are read** (platform behaviour change). When
+  `OPENCTEM_EGRESS_PROXY` is not set, the API routes its outbound requests
+  through the standard `HTTPS_PROXY` (with `NO_PROXY`). If you set
+  `HTTPS_PROXY` in `api.extraEnv` for another reason, check it or set
+  `NO_PROXY`; a malformed value stops the start. To route the platform's own
+  outbound requests through a proxy, set `OPENCTEM_EGRESS_PROXY` and
+  `OPENCTEM_EGRESS_NO_PROXY` in `api.extraEnv` (take a proxy value that holds a
+  password from a Secret with `api.extraEnvFrom`), or use System > Outbound
+  connections in the console.
+- **`OPENCTEM_HTTPSEC_FEED_PROXY`** and `OPENCTEM_HTTPSEC_FEED_NO_PROXY` are
+  deprecated; they still work when no other proxy is set. Move to
+  `OPENCTEM_EGRESS_PROXY` and `OPENCTEM_EGRESS_NO_PROXY`.
+- **Least-privilege roles**: with `database.migrator`, run
+  `server/deploy/postgres/least-privilege-roles.sql` of v0.35.0 again as the
+  PostgreSQL superuser after the upgrade has applied the migrations, with the
+  same `-v` values as the first run. It is safe to run again.
 
 ## Upgrading to 0.48.0 (OpenCTEM v0.34.0, console site behind a load balancer)
 

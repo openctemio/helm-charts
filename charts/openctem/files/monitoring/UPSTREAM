@@ -1,6 +1,7 @@
 # openctem-rules.yml is a copy of openctemio/openctem deploy/observability/prometheus/rules/openctem.yml
-# at this commit. Do not edit it here: change the monorepo, then run
-# scripts/sync-monitoring.sh <ref>. CI (tests/monitoring/run.sh) fails when
-# the copy differs from this commit.
-commit=cefc743536c4ed4143a40e544f5cfe91d6774764
+# at this release tag or commit. Do not edit it here: change the monorepo,
+# then run scripts/sync-monitoring.sh <ref>. CI (tests/monitoring/run.sh) fails
+# when the copy differs from its sha256 below or from the ref.
+ref=v0.35.0
 source=deploy/observability/prometheus/rules/openctem.yml
+ac13760bace8132127f54e87626d02c7a13888455002f2a71b3e6a3a44ba5a88  openctem-rules.yml

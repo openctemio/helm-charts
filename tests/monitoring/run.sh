@@ -59,20 +59,26 @@ expect "networkPolicy: from the monitoring namespace" "name: monitoring" "$out"
 
 # 6. The rules file is the monorepo's, unchanged (files/monitoring/UPSTREAM).
 upstream="$chart/files/monitoring/UPSTREAM"
-commit="$(sed -n 's/^commit=//p' "$upstream")"
+ref="$(sed -n 's/^ref=//p' "$upstream")"
 src="$(sed -n 's/^source=//p' "$upstream")"
-if [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+want="$(awk '$2 == "openctem-rules.yml" && $1 ~ /^[0-9a-f]+$/ { print $1 }' "$upstream")"
+if [ "$want" = "$(sha256sum "$chart/files/monitoring/openctem-rules.yml" | cut -d' ' -f1)" ]; then
+  pass "files/monitoring/openctem-rules.yml has the sha256 in UPSTREAM"
+else
+  fail "files/monitoring/openctem-rules.yml does not have the sha256 in UPSTREAM (run scripts/sync-monitoring.sh <ref>)"
+fi
+if [[ "$ref" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40})$ ]]; then
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   git -C "$tmp" init -q
-  git -C "$tmp" fetch -q --depth 1 "$PLATFORM_REPO" "$commit"
+  git -C "$tmp" fetch -q --depth 1 "$PLATFORM_REPO" "$ref"
   if git -C "$tmp" show "FETCH_HEAD:$src" | cmp -s - "$chart/files/monitoring/openctem-rules.yml"; then
-    pass "files/monitoring/openctem-rules.yml is openctem@${commit:0:12} $src"
+    pass "files/monitoring/openctem-rules.yml is openctem@${ref:0:12} $src"
   else
-    fail "files/monitoring/openctem-rules.yml differs from openctem@${commit:0:12} $src (run scripts/sync-monitoring.sh <ref>)"
+    fail "files/monitoring/openctem-rules.yml differs from openctem@${ref:0:12} $src (run scripts/sync-monitoring.sh <ref>)"
   fi
 else
-  fail "$upstream: commit=$commit is not a full commit id"
+  fail "$upstream: ref=$ref is neither a release tag nor a full commit id"
 fi
 
 if [ "$fails" -ne 0 ]; then

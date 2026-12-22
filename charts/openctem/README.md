@@ -358,13 +358,13 @@ default) renders no gateway, and the per-component `api.ingress` /
 
 **Routing** (the same in every mode). `files/gateway/` holds the OpenCTEM
 gateway's `Caddyfile`, `planes.caddy` and `entrypoint.sh`, byte for byte from
-openctemio/openctem `server/deploy/gateway/` at the commit in
-`files/gateway/UPSTREAM`. `planes.caddy` is generated there from the API's
+openctemio/openctem `server/deploy/gateway/` at the release in
+`files/gateway/UPSTREAM`, which also holds their sha256. `planes.caddy` is generated there from the API's
 plane table (OpenCTEM RFC-041), and the `ingress` and `httpRoute` path lists
 are read from it at render time, so every mode routes the same paths. Do not
-edit the copies: run `scripts/sync-gateway.sh <ref>` (default `develop`). CI
-(`tests/gateway/upstream.sh`) fails when a copy differs from the pinned commit
-and warns when that commit is behind `develop`. The TLS mode files
+edit the copies: run `scripts/sync-gateway.sh vX.Y.Z`. CI
+(`tests/gateway/upstream.sh`) fails when a copy differs from the pinned release
+and warns when that release is behind `develop`. The TLS mode files
 (`files/gateway/modes/`) stay chart-owned.
 
 - to the API, by plane (prefix match): sensor `/api/v2/sensor/`,
@@ -811,7 +811,7 @@ monitoring:
   compose stack are left out: the cluster's own monitoring covers those. The
   rules are `files/monitoring/openctem-rules.yml`, a copy of the monorepo's
   `deploy/observability/prometheus/rules/openctem.yml` pinned in
-  `files/monitoring/UPSTREAM`; refresh it with `scripts/sync-monitoring.sh <ref>`,
+  `files/monitoring/UPSTREAM`; refresh it with `scripts/sync-monitoring.sh vX.Y.Z`,
   never by hand (CI checks the copy).
 - Route the alerts to Telegram or Slack in your Alertmanager. Labels carry no
   tenant or user data. Some rules read metrics added after OpenCTEM v0.9.0;
@@ -1161,6 +1161,14 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.49.1 (sensor v0.44.1)
+
+Chart 0.49.1 moves the bundled sensor (`sensor.image.tag`) from v0.44.0 to
+v0.44.1. Nothing else changes. If you set scanner variables such as `TRIVY_*`
+on the sensor, read the
+[release notes](https://github.com/openctemio/sensor/releases/tag/v0.44.1)
+first.
 
 ## Upgrading to 0.49.0 (OpenCTEM v0.35.0)
 
@@ -2380,7 +2388,7 @@ description from its `# --` comment (generated with
 | `sensor.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>): rendered as repository:tag@digest, the digest is what the runtime pulls (the tag stays for people). Empty: pull by tag. |
 | `sensor.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `sensor.image.repository` | string | `"ghcr.io/openctemio/sensor"` |  |
-| `sensor.image.tag` | string | `"v0.44.0"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
+| `sensor.image.tag` | string | `"v0.44.1"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
 | `sensor.instanceEnrollment.existingSecret` | string | `""` | Pre-created Secret holding the token (octe_ and 49 letters or digits) instead of the generated one, for GitOps. |
 | `sensor.instanceEnrollment.existingSecretKey` | string | `""` | Key within the secret. Empty: "token". |
 | `sensor.jobSigning.exporter.image` | string | see `values.yaml` | Image of the exporter: it needs sh and curl. |

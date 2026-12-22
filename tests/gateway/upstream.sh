@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # upstream.sh: the chart's gateway files are the OpenCTEM gateway's, unchanged.
 #
-# files/gateway/UPSTREAM names an openctemio/openctem commit and the files
-# copied from its server/deploy/gateway/ (api/deploy/gateway/ before the
-# backend directory rename; scripts/sync-gateway.sh writes both).
-# This fails when a copy differs from that commit, so a hand edit here, or a
-# copy that was not re-synced, cannot drift from the monorepo's generated
-# planes.caddy or its access-log redaction.
+# files/gateway/UPSTREAM names an openctemio/openctem release tag (or commit),
+# the files copied from its server/deploy/gateway/ (api/deploy/gateway/ before
+# the backend directory rename) and their sha256; scripts/sync-gateway.sh
+# writes it. This fails when a copy differs from its sha256 (checked first,
+# without the network) or from that ref, so a hand edit here, or a copy that
+# was not re-synced, cannot drift from the monorepo's generated planes.caddy or
+# its access-log redaction.
 #
 # LATEST_REF=develop also warns (GitHub annotation, exit 0) when the pinned
 # copies are behind that ref.
@@ -19,10 +20,10 @@ CHART_DIR="${CHART_DIR:-$ROOT/charts/openctem}"
 PLATFORM_REPO="${PLATFORM_REPO:-https://github.com/openctemio/openctem.git}"
 upstream="$CHART_DIR/files/gateway/UPSTREAM"
 
-commit="$(sed -n 's/^commit=//p' "$upstream")"
+ref="$(sed -n 's/^ref=//p' "$upstream")"
 read -r -a files <<<"$(sed -n 's/^files=//p' "$upstream")"
-if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "FAIL - $upstream: commit=$commit is not a full commit id"
+if ! [[ "$ref" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40})$ ]]; then
+  echo "FAIL - $upstream: ref=$ref is neither a release tag nor a full commit id"
   exit 1
 fi
 for want in Caddyfile planes.caddy entrypoint.sh; do
@@ -32,10 +33,19 @@ for want in Caddyfile planes.caddy entrypoint.sh; do
   fi
 done
 
+for f in "${files[@]}"; do
+  want="$(awk -v f="$f" '$2 == f && $1 ~ /^[0-9a-f]+$/ { print $1 }' "$upstream")"
+  if [ "$want" != "$(sha256sum "$CHART_DIR/files/gateway/$f" | cut -d' ' -f1)" ]; then
+    echo "FAIL - files/gateway/$f does not have the sha256 in UPSTREAM. Run scripts/sync-gateway.sh <ref> instead of editing the copies."
+    exit 1
+  fi
+done
+echo "ok   - every gateway copy has its sha256"
+
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git -C "$tmp" init -q
-git -C "$tmp" fetch -q --depth 1 "$PLATFORM_REPO" "$commit"
+git -C "$tmp" fetch -q --depth 1 "$PLATFORM_REPO" "$ref"
 
 # The gateway directory of a commit: server/ since the backend directory
 # rename, api/ before it.
@@ -44,9 +54,9 @@ src="$(gwdir)"
 fails=0
 for f in "${files[@]}"; do
   if git -C "$tmp" show "FETCH_HEAD:$src/$f" | cmp -s - "$CHART_DIR/files/gateway/$f"; then
-    echo "ok   - files/gateway/$f is openctem@${commit:0:12} $src/$f"
+    echo "ok   - files/gateway/$f is openctem@${ref:0:12} $src/$f"
   else
-    echo "FAIL - files/gateway/$f differs from openctem@${commit:0:12} $src/$f"
+    echo "FAIL - files/gateway/$f differs from openctem@${ref:0:12} $src/$f"
     git -C "$tmp" show "FETCH_HEAD:$src/$f" | diff - "$CHART_DIR/files/gateway/$f" | head -20 || true
     fails=$((fails + 1))
   fi
@@ -56,7 +66,7 @@ if [ "$fails" -ne 0 ]; then
   exit 1
 fi
 
-# Advisory: is the pinned commit behind the monorepo? (A warning, not a
+# Advisory: is the pinned ref behind the monorepo? (A warning, not a
 # failure: the chart may deliberately pin a release while develop moves on.)
 if [ -n "${LATEST_REF:-}" ]; then
   git -C "$tmp" fetch -q --depth 1 "$PLATFORM_REPO" "$LATEST_REF"

@@ -1162,6 +1162,14 @@ address inside them, so an organization cannot aim it at the datastores.
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
 
+## Upgrading to 0.49.1 (sensor v0.44.1)
+
+Chart 0.49.1 moves the bundled sensor (`sensor.image.tag`) from v0.44.0 to
+v0.44.1. Nothing else changes. If you set scanner variables such as `TRIVY_*`
+on the sensor, read the
+[release notes](https://github.com/openctemio/sensor/releases/tag/v0.44.1)
+first.
+
 ## Upgrading to 0.49.0 (OpenCTEM v0.35.0)
 
 Chart 0.49.0 moves `appVersion` from v0.34.0 to v0.35.0. The image names and the

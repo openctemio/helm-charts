@@ -2008,7 +2008,7 @@ tenableConnector:
   image:
     repository: ghcr.io/openctemio/connector-tenable
     # -- Connector image tag. Versioned separately from the platform.
-    tag: "v0.3.0"
+    tag: "v0.4.0"
     # -- Pin by digest (sha256:<64 hex>).
     digest: ""
     pullPolicy: IfNotPresent

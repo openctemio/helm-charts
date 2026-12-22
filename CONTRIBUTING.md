@@ -35,8 +35,10 @@ cluster (`kind create cluster --name chart-smoke` first).
   [values table](charts/openctem/README.md#values) with
   `scripts/values-table.sh` (helm-docs; CI runs it with `--check`).
 - Never edit the copies under `charts/openctem/files/gateway/` and
-  `charts/openctem/files/monitoring/` by hand: run `scripts/sync-gateway.sh`
-  or `scripts/sync-monitoring.sh`.
+  `charts/openctem/files/monitoring/` by hand: run
+  `scripts/sync-gateway.sh vX.Y.Z` or `scripts/sync-monitoring.sh vX.Y.Z` with
+  the OpenCTEM release the chart ships. `UPSTREAM` beside the copies records
+  that release and their sha256.
 
 ## Security
 

@@ -358,13 +358,13 @@ default) renders no gateway, and the per-component `api.ingress` /
 
 **Routing** (the same in every mode). `files/gateway/` holds the OpenCTEM
 gateway's `Caddyfile`, `planes.caddy` and `entrypoint.sh`, byte for byte from
-openctemio/openctem `server/deploy/gateway/` at the commit in
-`files/gateway/UPSTREAM`. `planes.caddy` is generated there from the API's
+openctemio/openctem `server/deploy/gateway/` at the release in
+`files/gateway/UPSTREAM`, which also holds their sha256. `planes.caddy` is generated there from the API's
 plane table (OpenCTEM RFC-041), and the `ingress` and `httpRoute` path lists
 are read from it at render time, so every mode routes the same paths. Do not
-edit the copies: run `scripts/sync-gateway.sh <ref>` (default `develop`). CI
-(`tests/gateway/upstream.sh`) fails when a copy differs from the pinned commit
-and warns when that commit is behind `develop`. The TLS mode files
+edit the copies: run `scripts/sync-gateway.sh vX.Y.Z`. CI
+(`tests/gateway/upstream.sh`) fails when a copy differs from the pinned release
+and warns when that release is behind `develop`. The TLS mode files
 (`files/gateway/modes/`) stay chart-owned.
 
 - to the API, by plane (prefix match): sensor `/api/v2/sensor/`,
@@ -811,7 +811,7 @@ monitoring:
   compose stack are left out: the cluster's own monitoring covers those. The
   rules are `files/monitoring/openctem-rules.yml`, a copy of the monorepo's
   `deploy/observability/prometheus/rules/openctem.yml` pinned in
-  `files/monitoring/UPSTREAM`; refresh it with `scripts/sync-monitoring.sh <ref>`,
+  `files/monitoring/UPSTREAM`; refresh it with `scripts/sync-monitoring.sh vX.Y.Z`,
   never by hand (CI checks the copy).
 - Route the alerts to Telegram or Slack in your Alertmanager. Labels carry no
   tenant or user data. Some rules read metrics added after OpenCTEM v0.9.0;

@@ -17,10 +17,11 @@
 # port 80 only in modes acme and http, so its internal/files modes do not
 # import the compose file's port-80 redirect.
 #
-#   scripts/sync-gateway.sh            copy from the openctem `develop` branch
-#   scripts/sync-gateway.sh <ref>      copy from a branch, tag or commit
+#   scripts/sync-gateway.sh vX.Y.Z     copy from a release (what the chart ships)
+#   scripts/sync-gateway.sh <ref>      copy from a branch or commit (default develop)
 #
-# It records the resolved commit in files/gateway/UPSTREAM, which
+# It records the release tag (or the resolved commit) and the sha256 of each
+# copy in files/gateway/UPSTREAM, which
 # tests/gateway/upstream.sh (CI) checks the copies against. Never edit the
 # copies here: change the monorepo, then re-run this script.
 #
@@ -49,12 +50,19 @@ for f in "${files[@]}"; do
 done
 chmod 0644 "$DEST/Caddyfile" "$DEST/planes.caddy"
 
+# What UPSTREAM records: a release tag as it is, anything else (a branch) as
+# the commit it names now. The sha256 lines hold what was copied, so the copies
+# stay checked when a tag or a commit is replaced in the OpenCTEM repository.
+pin="$sha"
+[[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && pin="$ref"
 cat > "$DEST/UPSTREAM" <<EOF
 # The gateway files listed below are copies of openctemio/openctem
-# $src at this commit. Do not edit them here: change the
-# monorepo, then run scripts/sync-gateway.sh <ref>. CI
-# (tests/gateway/upstream.sh) fails when a copy differs from this commit.
-commit=$sha
+# $src at this release tag or commit. Do not edit them here:
+# change the monorepo, then run scripts/sync-gateway.sh <ref>. CI
+# (tests/gateway/upstream.sh) fails when a copy differs from its sha256 below
+# or from the ref.
+ref=$pin
 files=${files[*]}
 EOF
+(cd "$DEST" && sha256sum "${files[@]}") >> "$DEST/UPSTREAM"
 echo "synced ${files[*]} from $ref ($sha)"

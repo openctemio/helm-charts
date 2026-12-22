@@ -335,6 +335,8 @@ expect "console: brand from the API service" 'name: BACKEND_API_URL
 expect "console: secure cookies" 'name: SECURE_COOKIES
               value: "true"' "$cdep"
 expect "console: trusts the bundled gateway's client-address headers" "name: TRUST_PROXY_HEADERS" "$cdep"
+expect "console: the app's public origin" 'name: NEXT_PUBLIC_APP_URL
+              value: "https://' "$cdep"
 expect "console: read-only root, no token" "readOnlyRootFilesystem: true" "$cdep"
 expect "console: no service account token" "automountServiceAccountToken: false" "$cdep"
 expect "console: cache dir" "mountPath: /app/console/.next/cache" "$cdep"

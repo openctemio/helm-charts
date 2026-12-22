@@ -79,6 +79,14 @@ spec:
             - name: TRUST_PROXY_HEADERS
               value: "true"
             {{- end }}
+            {{- $publicUrl := include "openctem.gatewayPublicUrl" . }}
+            {{- if and $publicUrl (not (has "NEXT_PUBLIC_APP_URL" $envNames)) }}
+            # The app's public origin (the API's APP_URL): the only address the
+            # console's SAML test sign-in may post to. Without gateway.* set it
+            # in console.extraEnv.
+            - name: NEXT_PUBLIC_APP_URL
+              value: {{ $publicUrl | quote }}
+            {{- end }}
             {{- with $c.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

@@ -3,6 +3,56 @@ entries:
   openctem:
   - annotations:
       artifacthub.io/changes: |
+        - kind: added
+          description: "The console gets NEXT_PUBLIC_APP_URL from gateway.publicUrl or gateway.host: the address its SAML test sign-in posts to (platform v0.35.0). Without gateway.*, set it in console.extraEnv to the value of the API's APP_URL"
+        - kind: changed
+          description: "Console site behind a LoadBalancer or NodePort Service: the render refuses private ranges in admin.allowedCidrs unless gateway.caddy.frontProxies names the proxies in front or admin.loadBalancerPreservesSource=true confirms the load balancer keeps client addresses (new value)"
+        - kind: added
+          description: "tenableConnector.enabled (default false) runs the bundled Tenable.sc connector (image connector-tenable v0.3.0): enrollment token Secret, registration Job (connector-token), hardened Deployment and a NetworkPolicy that never reaches the datastores. Needs the platform release with `bootstrap-admin connector-token -from-env`"
+        - kind: changed
+          description: "appVersion v0.34.0: the API, web, console, migrations and gateway images move up. The gateway files gain the console peer rules: inside the pod the console site refuses direct peers on the pod's own network unless they are trusted proxies (gateway.caddy.frontProxies)"
+        - kind: changed
+          description: "The bundled sensor moves to v0.43.2. The seccomp profile file is unchanged"
+        - kind: changed
+          description: "Platform v0.32.0 to v0.34.0 migrations run in the existing pre-upgrade Job; back up the database first"
+      artifacthub.io/license: Apache-2.0
+    apiVersion: v2
+    appVersion: v0.34.0
+    created: "2026-12-22T08:56:41.852234967Z"
+    dependencies:
+    - condition: postgresql.enabled
+      name: postgresql
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 18.5.6
+    - condition: redis.enabled
+      name: redis
+      repository: oci://registry-1.docker.io/bitnamicharts
+      version: 25.3.2
+    description: 'OpenCTEM (Continuous Threat Exposure Management) platform: the API,
+      the web console, database migrations and an optional co-located scanning sensor,
+      plus optional PostgreSQL and Redis for evaluation.'
+    digest: 4fcb4d8c5c740b385ca8fc89c06b5fb81340bbc1b6f0e30fb76fd71de6905974
+    home: https://openctem.io
+    icon: https://docs.openctem.io/brand/app-icon.svg
+    keywords:
+    - security
+    - ctem
+    - exposure-management
+    - vulnerability-management
+    maintainers:
+    - email: info@openctem.io
+      name: OpenCTEM
+      url: https://openctem.io
+    name: openctem
+    sources:
+    - https://github.com/openctemio/helm-charts
+    - https://github.com/openctemio/openctem
+    type: application
+    urls:
+    - https://github.com/openctemio/helm-charts/releases/download/openctem-0.48.1/openctem-0.48.1.tgz
+    version: 0.48.1
+  - annotations:
+      artifacthub.io/changes: |
         - kind: changed
           description: "Console site behind a LoadBalancer or NodePort Service: the render refuses private ranges in admin.allowedCidrs unless gateway.caddy.frontProxies names the proxies in front or admin.loadBalancerPreservesSource=true confirms the load balancer keeps client addresses (new value)"
         - kind: added
@@ -2160,4 +2210,4 @@ entries:
     urls:
     - https://github.com/openctemio/helm-charts/releases/download/openctem-0.1.1/openctem-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-20T20:58:33.435042163Z"
+generated: "2026-12-22T08:56:41.852623162Z"

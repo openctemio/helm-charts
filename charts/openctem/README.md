@@ -47,7 +47,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.45.0 | v0.30.0 | same |
 | 0.46.0 and 0.47.0 | v0.31.0 | same |
 | 0.48.0 and 0.48.1 | v0.34.0 | same |
-| 0.49.0 and later | v0.35.0 | same |
+| 0.49.0 and 0.49.1 | v0.35.0 | same |
+| 0.50.0 and later | v0.35.1 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1161,6 +1162,19 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.50.0 (OpenCTEM v0.35.1)
+
+Chart 0.50.0 moves `appVersion` from v0.35.0 to v0.35.1, a security release:
+upgrade soon. The image names, the gateway files and the bundled sensor
+(v0.44.1) are unchanged. The two migrations of v0.35.1 run in the existing
+pre-upgrade Job; back up the database first as usual. Read
+"After the upgrade" in the
+[release notes](https://github.com/openctemio/openctem/releases/tag/v0.35.1).
+
+The bundled Tenable.sc connector (`tenableConnector.image.tag`, off by default)
+moves from v0.3.0 to v0.4.0
+([release notes](https://github.com/openctemio/connector-tenable/releases/tag/v0.4.0)).
 
 ## Upgrading to 0.49.1 (sensor v0.44.1)
 
@@ -2462,7 +2476,7 @@ description from its `# --` comment (generated with
 | `tenableConnector.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>). |
 | `tenableConnector.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `tenableConnector.image.repository` | string | `"ghcr.io/openctemio/connector-tenable"` |  |
-| `tenableConnector.image.tag` | string | `"v0.3.0"` | Connector image tag. Versioned separately from the platform. |
+| `tenableConnector.image.tag` | string | `"v0.4.0"` | Connector image tag. Versioned separately from the platform. |
 | `tenableConnector.jobSigning` | object | `{"keys":[],"root":""}` | The job-signing pin, as sensor.jobSigning (empty: sensor.jobSigning, else the chart signer's own key when sensor.enabled). Required with api.appEnv=production. |
 | `tenableConnector.networkPolicy.egress.extra` | list | `[]` | Extra egress rules (NetworkPolicyEgressRule list), for example an ingress controller inside the cluster. |
 | `tenableConnector.networkPolicy.enabled` | bool | `true` | Render the connector's NetworkPolicy (no ingress; egress to DNS, the gateway and the addresses below, never the datastores). |

@@ -51,7 +51,7 @@ dep="$(render "${on[@]}" -s templates/tenable-connector-deployment.yaml)"
 for bad in DB_HOST DB_PASSWORD APP_ENCRYPTION_KEY REDIS SENSOR_KEY_PEPPER secretKeyRef envFrom; do
   reject "Deployment has no $bad" "$bad" "$dep"
 done
-expect "image" "image: \"ghcr.io/openctemio/connector-tenable:v0.3.0\"" "$dep"
+expect "image" "image: \"ghcr.io/openctemio/connector-tenable:v0.4.0\"" "$dep"
 for want in "replicas: 1" "type: Recreate" "automountServiceAccountToken: false" "readOnlyRootFilesystem: true" \
   "allowPrivilegeEscalation: false" "runAsNonRoot: true" "runAsUser: 65532" "- ALL" "type: RuntimeDefault" \
   "name: SENSOR_ENROLLMENT_TOKEN_FILE" "name: TENABLE_SC_MANAGED" "mountPath: /tmp" "mountPath: /var/lib/openctem" \

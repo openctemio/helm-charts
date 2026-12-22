@@ -173,7 +173,7 @@ mode: daemon
 replicaCount: 1
 image:
   repository: ghcr.io/openctemio/sensor
-  tag: v0.43.2
+  tag: v0.44.0
   digest: ""
   pullPolicy: IfNotPresent
 profile: ""

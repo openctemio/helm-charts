@@ -28,6 +28,14 @@ maintainers:
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
+    - kind: changed
+      description: "appVersion v0.35.0: the API, web, console, migrations and gateway images move up. The gateway files are unchanged"
+    - kind: changed
+      description: "The bundled sensor moves to v0.44.0. The seccomp profile file is unchanged"
+    - kind: changed
+      description: "Behaviour change in the platform: HTTPS_PROXY and NO_PROXY set in the API container are now read for the API's outbound requests. OPENCTEM_EGRESS_PROXY and OPENCTEM_EGRESS_NO_PROXY (api.extraEnv) take precedence; OPENCTEM_HTTPSEC_FEED_PROXY is deprecated"
+    - kind: changed
+      description: "Platform v0.35.0 migrations run in the existing pre-upgrade Job; back up the database first. With the least-privilege roles, run the release's least-privilege-roles.sql again after the upgrade"
     - kind: added
       description: "The console gets NEXT_PUBLIC_APP_URL from gateway.publicUrl or gateway.host: the address its SAML test sign-in posts to (platform v0.35.0). Without gateway.*, set it in console.extraEnv to the value of the API's APP_URL"
     - kind: changed
@@ -44,13 +52,13 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.48.1
+version: 0.49.0
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to
 # follow Semantic Versioning. They should reflect the version the application is using.
 # It is recommended to use it with quotes.
-appVersion: "v0.34.0"
+appVersion: "v0.35.0"
 
 # NOTE: the bundled Bitnami Postgres/Redis subcharts below are for DEV / EVAL
 # ONLY. Production must use external managed datastores (postgresql.enabled=false,

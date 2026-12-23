@@ -175,6 +175,18 @@ probe_pod() { # name labels(json)
 can() { # pod host port
   kubectl -n "$ns" exec "$1" -- nc -z -w 4 "$2" "$3" </dev/null >/dev/null 2>&1
 }
+# 2c. The bundled PostgreSQL has enough memory for the install: killed once in
+#     the middle of the enrollment, it cost the sensor its single-use token.
+pg="$rel-postgresql-0"
+pg_restarts="$(kubectl -n "$ns" get pod "$pg" -o jsonpath='{.status.containerStatuses[0].restartCount}' 2>/dev/null || echo "?")"
+peak="$(kubectl -n "$ns" exec "$pg" -c postgresql -- cat /sys/fs/cgroup/memory.peak 2>/dev/null || true)"
+[[ "$peak" =~ ^[0-9]+$ ]] && echo "info - PostgreSQL used at most $((peak / 1048576))Mi of memory"
+if [[ "$pg_restarts" == 0 ]]; then
+  pass "the bundled PostgreSQL did not restart"
+else
+  fail "the bundled PostgreSQL did not restart (restarts: $pg_restarts, last end: $(kubectl -n "$ns" get pod "$pg" -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}' 2>/dev/null))"
+fi
+
 probe_pod np-probe "app.kubernetes.io/name=openctem,app.kubernetes.io/instance=$rel,app.kubernetes.io/component=sensor"
 probe_pod np-control "app.kubernetes.io/name=np-control"
 api_svc="$rel-openctem-api"

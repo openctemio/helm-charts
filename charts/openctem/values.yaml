@@ -1062,6 +1062,13 @@ postgresql:
     username: "openctem"
     password: ""
     database: openctem
+  primary:
+    # -- Size of the bundled database: `nano`, `micro`, `small` (512Mi
+    # requested, 768Mi at most), `medium`, `large`, ... or `none`. The
+    # subchart's own default, `nano`, stops at 192Mi, and PostgreSQL was killed
+    # for it during an install. For your own numbers set
+    # `postgresql.primary.resources`; it wins over this.
+    resourcesPreset: small
 
 # =============================================================================
 # Off-cluster backups (scheduled logical dump, encrypted, to S3-compatible

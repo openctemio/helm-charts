@@ -48,7 +48,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.46.0 and 0.47.0 | v0.31.0 | same |
 | 0.48.0 and 0.48.1 | v0.34.0 | same |
 | 0.49.0 and 0.49.1 | v0.35.0 | same |
-| 0.50.0 and later | v0.35.1 | same |
+| 0.50.0 | v0.35.1 | same |
+| 0.50.1 and later | v0.35.2 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1162,6 +1163,17 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.50.1 (OpenCTEM v0.35.2)
+
+Chart 0.50.1 moves `appVersion` from v0.35.1 to v0.35.2, a fix release. The
+image names, the gateway files, the bundled sensor (v0.44.1) and the bundled
+Tenable.sc connector (v0.4.0) are unchanged, and there is no new migration.
+
+If you name an AI model yourself (`AI_PLATFORM_MODEL`, the platform console, or
+Settings > AI of an organization), check that the provider still has it: your
+value is kept. Read the
+[release notes](https://github.com/openctemio/openctem/releases/tag/v0.35.2).
 
 ## Upgrading to 0.50.0 (OpenCTEM v0.35.1)
 

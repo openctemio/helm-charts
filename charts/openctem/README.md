@@ -1164,6 +1164,13 @@ address inside them, so an organization cannot aim it at the datastores.
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
 
+## Upgrading to 0.50.2 (sensor v0.45.0)
+
+Chart 0.50.2 moves the bundled sensor (`sensor.image.tag`) from v0.44.1 to
+v0.45.0. Nothing else changes. With it, shared sensors work with their default
+settings. Read the
+[release notes](https://github.com/openctemio/sensor/releases/tag/v0.45.0).
+
 ## Upgrading to 0.50.1 (OpenCTEM v0.35.2)
 
 Chart 0.50.1 moves `appVersion` from v0.35.1 to v0.35.2, a fix release. The
@@ -2414,7 +2421,7 @@ description from its `# --` comment (generated with
 | `sensor.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>): rendered as repository:tag@digest, the digest is what the runtime pulls (the tag stays for people). Empty: pull by tag. |
 | `sensor.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `sensor.image.repository` | string | `"ghcr.io/openctemio/sensor"` |  |
-| `sensor.image.tag` | string | `"v0.44.1"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
+| `sensor.image.tag` | string | `"v0.45.0"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
 | `sensor.instanceEnrollment.existingSecret` | string | `""` | Pre-created Secret holding the token (octe_ and 49 letters or digits) instead of the generated one, for GitOps. |
 | `sensor.instanceEnrollment.existingSecretKey` | string | `""` | Key within the secret. Empty: "token". |
 | `sensor.jobSigning.exporter.image` | string | see `values.yaml` | Image of the exporter: it needs sh and curl. |

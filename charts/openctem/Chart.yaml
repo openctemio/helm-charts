@@ -28,6 +28,8 @@ maintainers:
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
+    - kind: changed
+      description: "The bundled sensor moves to v0.45.0: shared sensors work with their default settings. The seccomp profile file is unchanged"
     - kind: fixed
       description: "appVersion v0.35.2: the API, web, console, migrations and gateway images move up. AI features work with the current models of each provider. The gateway files are unchanged and there is no new migration"
     - kind: security
@@ -60,7 +62,7 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.50.1
+version: 0.50.2
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to

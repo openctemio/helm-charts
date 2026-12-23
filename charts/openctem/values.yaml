@@ -1062,6 +1062,13 @@ postgresql:
     username: "openctem"
     password: ""
     database: openctem
+  primary:
+    # -- Size of the bundled database: `nano`, `micro`, `small` (512Mi
+    # requested, 768Mi at most), `medium`, `large`, ... or `none`. The
+    # subchart's own default, `nano`, stops at 192Mi, and PostgreSQL was killed
+    # for it during an install. For your own numbers set
+    # `postgresql.primary.resources`; it wins over this.
+    resourcesPreset: small
 
 # =============================================================================
 # Off-cluster backups (scheduled logical dump, encrypted, to S3-compatible
@@ -1503,7 +1510,7 @@ sensor:
     # subfinder, dnsx, naabu, httpx and katana. Single-tool variants are
     # <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid
     # 1001: see podSecurityContext). Pin a version for reproducible installs.
-    tag: "v0.44.1"
+    tag: "v0.45.0"
     # -- Pin by digest (sha256:<64 hex>): rendered as repository:tag@digest, the digest
     # is what the runtime pulls (the tag stays for people). Empty: pull by tag.
     digest: ""

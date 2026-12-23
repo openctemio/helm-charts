@@ -205,6 +205,9 @@ jobs:
           # of stub API/UI upstreams and checks the routing over real HTTPS.
           tests/gateway/caddy-smoke.sh
 
+      - name: Memory of the bundled PostgreSQL
+        run: tests/bundled-postgres/run.sh
+
       - name: Default image tags are released
         run: |
           # appVersion (API, web and migrations images) must be a released
@@ -286,7 +289,7 @@ jobs:
         run: |
           kubectl get pods -A -o wide
           kubectl -n openctem-smoke describe pods
-          kubectl -n openctem-smoke logs deploy/smoke-openctem-sensor --all-containers || true
+          tests/kind/logs.sh openctem-smoke smoke
 
   kind-shared-sensor:
     # The bundled sensor as a shared sensor of the instance
@@ -338,5 +341,5 @@ jobs:
         run: |
           kubectl get pods -A -o wide
           kubectl -n openctem-shared describe pods
-          kubectl -n openctem-shared logs deploy/shared-openctem-sensor --all-containers || true
+          tests/kind/logs.sh openctem-shared shared
           kubectl -n openctem-shared logs job/shared-openctem-api-sensor-enrollment || true

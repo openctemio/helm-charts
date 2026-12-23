@@ -1164,6 +1164,18 @@ address inside them, so an organization cannot aim it at the datastores.
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
 
+## Upgrading to 0.50.2 (memory of the bundled PostgreSQL)
+
+The bundled PostgreSQL (`postgresql.enabled=true`, evaluation only) had a
+memory limit of 192Mi and could be killed during an install. Chart 0.50.2 gives
+it 512Mi and at most 768Mi (`postgresql.primary.resourcesPreset: small`).
+
+**The upgrade restarts the bundled PostgreSQL once**; the API answers with
+errors for that moment. The node needs 512Mi of memory and half a CPU free for
+it. If you set `postgresql.primary.resources` or
+`postgresql.primary.resourcesPreset`, your values stay and nothing restarts for
+this. An external database is not affected.
+
 ## Upgrading to 0.50.1 (OpenCTEM v0.35.2)
 
 Chart 0.50.1 moves `appVersion` from v0.35.1 to v0.35.2, a fix release. The
@@ -2372,6 +2384,7 @@ description from its `# --` comment (generated with
 | `postgresql.auth.username` | string | `"openctem"` |  |
 | `postgresql.enabled` | bool | `true` | Deploy bundled Bitnami PostgreSQL subchart. DEV/EVAL ONLY — see note above. |
 | `postgresql.image` | object | `{"repository":"bitnamilegacy/postgresql","tag":"17.6.0-debian-12-r4"}` | Pinned: the subchart's own default is the floating `latest` tag, which moved to PostgreSQL 18. OpenCTEM is tested on PostgreSQL 17 (the version the Compose stack runs). bitnamilegacy images get no more updates: one more reason to keep the bundled database to evaluation. |
+| `postgresql.primary.resourcesPreset` | string | `"small"` | Size of the bundled database: `nano`, `micro`, `small` (512Mi requested, 768Mi at most), `medium`, `large`, ... or `none`. The subchart's own default, `nano`, stops at 192Mi, and PostgreSQL was killed for it during an install. For your own numbers set `postgresql.primary.resources`; it wins over this. |
 | `redis.architecture` | string | `"standalone"` |  |
 | `redis.auth.enabled` | bool | `true` |  |
 | `redis.auth.existingSecret` | string | `""` |  |

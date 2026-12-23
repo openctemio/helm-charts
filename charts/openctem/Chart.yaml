@@ -29,6 +29,8 @@ annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
     - kind: fixed
+      description: "The bundled PostgreSQL (evaluation installs) gets 512Mi and at most 768Mi of memory; it had at most 192Mi and could be killed during an install. The upgrade restarts the bundled PostgreSQL once. postgresql.primary.resources and postgresql.primary.resourcesPreset of your own values win"
+    - kind: fixed
       description: "appVersion v0.35.2: the API, web, console, migrations and gateway images move up. AI features work with the current models of each provider. The gateway files are unchanged and there is no new migration"
     - kind: security
       description: "appVersion v0.35.1: a security release of the platform; the API, web, console, migrations and gateway images move up. The gateway files are unchanged. Its two migrations run in the existing pre-upgrade Job"
@@ -60,7 +62,7 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.50.1
+version: 0.50.2
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to

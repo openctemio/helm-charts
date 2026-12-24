@@ -23,7 +23,10 @@ expect "default: sensor by tag" "image: \"ghcr.io/openctemio/sensor:v" "$out"
 reject "default: no digest" "@sha256:1111" "$out"
 reject "default: no mirror" "registry.example.com" "$out"
 
-# 2. Full private-registry values.
+# 2. Full private-registry values. The images without a tag of their own follow
+# the chart's appVersion, so it is read from Chart.yaml.
+app="$(sed -nE 's/^appVersion: *"?([^"[:space:]]+)"?.*/\1/p' "$chart/Chart.yaml")"
+[ -n "$app" ] || { echo "FAIL - no appVersion in $chart/Chart.yaml"; exit 1; }
 out="$(render -f "$here/values.yaml" --set api.migrations.downMigration.enabled=true --show-only templates/api-deployment.yaml \
   --show-only templates/api-migrations-job.yaml --show-only templates/api-migrations-down-job.yaml \
   --show-only templates/api-bootstrap-job.yaml --show-only templates/sensor-enrollment.yaml \
@@ -33,11 +36,11 @@ out="$(render -f "$here/values.yaml" --set api.migrations.downMigration.enabled=
 d() { printf 'sha256:'; printf '%064d' 0 | tr 0 "$1"; }
 expect "api" "image: \"registry.example.com/openctem/openctem-server:v0.31.0@$(d 1)\"" "$out"
 expect "migrations (up and down jobs)" "registry.example.com/openctem/migrations:" "$out"
-[ "$(grep -cF "migrations:v0.35.2@$(d 2)" <<<"$out")" -ge 2 ] && pass "migrations digest on up and down jobs" || fail "migrations digest on up and down jobs"
+[ "$(grep -cF "migrations:$app@$(d 2)" <<<"$out")" -ge 2 ] && pass "migrations digest on up and down jobs" || fail "migrations digest on up and down jobs"
 [ "$(grep -cF "openctem-server:v0.31.0@$(d 1)" <<<"$out")" -ge 3 ] && pass "api digest on deployment, bootstrap and enrollment" || fail "api digest on deployment, bootstrap and enrollment"
-expect "ui" "registry.example.com/openctem/openctem-web:v0.35.2@$(d 3)" "$out"
-expect "console" "registry.example.com/openctem/openctem-console:v0.35.2@$(d 4)" "$out"
-expect "gateway" "registry.example.com/openctem/openctem-gateway:v0.35.2@$(d 5)" "$out"
+expect "ui" "registry.example.com/openctem/openctem-web:$app@$(d 3)" "$out"
+expect "console" "registry.example.com/openctem/openctem-console:$app@$(d 4)" "$out"
+expect "gateway" "registry.example.com/openctem/openctem-gateway:$app@$(d 5)" "$out"
 expect "sensor" "registry.example.com/openctem/sensor:v0.45.0@$(d 6)" "$out"
 reject "no ghcr.io OpenCTEM image left" "ghcr.io/openctemio" "$out"
 expect "bundled postgres follows global.imageRegistry" "registry.example.com/openctem/bitnamilegacy/postgresql:" "$(render -f "$here/values.yaml")"

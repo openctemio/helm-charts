@@ -1176,7 +1176,7 @@ no new value, secret or volume is needed.
 
 **Back up the database first.** The migrations of the three releases run in the
 pre-upgrade Job. Read the upgrade notes of
-[v0.36.0](https://github.com/openctemio/openctem/releases/tag/v0.36.0),
+[v0.36.0](https://github.com/openctemio/openctem/blob/v0.36.2/server/CHANGELOG.md#v0360-2026-12-24),
 [v0.36.1](https://github.com/openctemio/openctem/releases/tag/v0.36.1) and
 [v0.36.2](https://github.com/openctemio/openctem/releases/tag/v0.36.2): several
 things behave differently. Among them:

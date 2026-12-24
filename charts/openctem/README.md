@@ -369,8 +369,8 @@ plane table (OpenCTEM RFC-041), and the `ingress` and `httpRoute` path lists
 are read from it at render time, so every mode routes the same paths. Do not
 edit the copies: run `scripts/sync-gateway.sh vX.Y.Z`. CI
 (`tests/gateway/upstream.sh`) fails when a copy differs from the pinned release
-and warns when that release is behind `develop`. The TLS mode files
-(`files/gateway/modes/`) stay chart-owned.
+and warns when that release is behind `develop`. The main site's TLS mode files
+(`files/gateway/modes/*.site`) stay chart-owned.
 
 - to the API, by plane (prefix match): sensor `/api/v2/sensor/`,
   `/api/v1/agent/`, `/api/v1/validation/evidence`; inbound `/hooks/`,

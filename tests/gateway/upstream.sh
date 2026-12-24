@@ -52,6 +52,13 @@ git -C "$tmp" fetch -q --depth 1 "$PLATFORM_REPO" "$ref"
 gwdir() { if git -C "$tmp" cat-file -e "FETCH_HEAD:server/deploy/gateway" 2>/dev/null; then echo server/deploy/gateway; else echo api/deploy/gateway; fi; }
 src="$(gwdir)"
 fails=0
+# Every file the release's Caddyfile can import is in the chart.
+while IFS= read -r f; do
+  if [[ " ${files[*]} " != *" $f "* ]]; then
+    echo "FAIL - openctem@${ref:0:12} has $src/$f, which is not in the chart"
+    fails=$((fails + 1))
+  fi
+done < <(git -C "$tmp" ls-tree -r --name-only "FETCH_HEAD:$src" | grep -E '^((admin|sensors)/[^/]+|modes/[^/]+\.(global|admin))$')
 for f in "${files[@]}"; do
   if git -C "$tmp" show "FETCH_HEAD:$src/$f" | cmp -s - "$CHART_DIR/files/gateway/$f"; then
     echo "ok   - files/gateway/$f is openctem@${ref:0:12} $src/$f"
@@ -62,7 +69,7 @@ for f in "${files[@]}"; do
   fi
 done
 if [ "$fails" -ne 0 ]; then
-  echo "Run scripts/sync-gateway.sh <ref> instead of editing the copies."
+  echo "Run scripts/sync-gateway.sh $ref instead of editing the copies."
   exit 1
 fi
 

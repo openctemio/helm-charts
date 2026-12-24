@@ -143,6 +143,8 @@ jobs:
           # files/gateway/UPSTREAM (scripts/sync-gateway.sh writes both), and
           # a warning says when that release is behind openctem develop.
           LATEST_REF=develop tests/gateway/upstream.sh
+          # The sync itself: all or nothing.
+          tests/gateway/sync.sh
 
       - name: Operator monitoring (render checks)
         run: |
@@ -204,6 +206,12 @@ jobs:
           # Runs the rendered Caddy (internal, files, http TLS modes) in front
           # of stub API/UI upstreams and checks the routing over real HTTPS.
           tests/gateway/caddy-smoke.sh
+
+      - name: Gateway configuration in every mode (caddy validate)
+        run: |
+          # Every TLS mode, console site mode and sensor routing the chart
+          # offers, with exactly the files the ConfigMap holds.
+          tests/gateway/config.sh
 
       - name: Memory of the bundled PostgreSQL
         run: tests/bundled-postgres/run.sh

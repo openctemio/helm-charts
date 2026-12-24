@@ -24,7 +24,9 @@ Start production installs from `values-production.yaml`.
 `appVersion` is the default tag of the API, web console and migrations images,
 and must be a released [OpenCTEM](https://github.com/openctemio/openctem/releases)
 tag. The release workflow of `openctemio/openctem` opens the chart PR that
-bumps it after each release (OpenCTEM RFC-037). CI warns when it names a tag
+bumps it after each release when it has a token that may write here (OpenCTEM
+RFC-037); the **Platform release check** workflow of this repository fails when
+the chart stays behind a release. CI warns when `appVersion` names a tag
 that does not exist (`tests/versions/check-published.sh`).
 
 | Chart | appVersion (OpenCTEM) | Default images |
@@ -49,7 +51,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.48.0 and 0.48.1 | v0.34.0 | same |
 | 0.49.0 and 0.49.1 | v0.35.0 | same |
 | 0.50.0 | v0.35.1 | same |
-| 0.50.1 and later | v0.35.2 | same |
+| 0.50.1 and 0.50.2 | v0.35.2 | same |
+| 0.51.0 and later | v0.36.2 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -372,7 +375,7 @@ and warns when that release is behind `develop`. The TLS mode files
 - to the API, by plane (prefix match): sensor `/api/v2/sensor/`,
   `/api/v1/agent/`, `/api/v1/validation/evidence`; inbound `/hooks/`,
   `/api/v1/webhooks/incoming/`; `/scim/v2/`; `/api/v1/mcp`; ops `/health`,
-  `/openapi.yaml`, `/docs`; the IdP-facing `/api/v1/auth/saml/` and
+  `/openapi.yaml`, `/docs`; the IdP-facing `/api/v1/auth/saml/`, `/api/v1/auth/sso-test` and
   `/api/v1/auth/backchannel-logout`; the browser WebSocket `/api/v1/ws`;
 - to the API as well: `/api/*` with `Authorization: Bearer oct_*` or an
   `X-API-Key` header (`httpRoute`, `caddy`), and `/api/*` with
@@ -1163,6 +1166,32 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.51.0 (OpenCTEM v0.36.2)
+
+Chart 0.51.0 moves `appVersion` from v0.35.2 to v0.36.2. This brings the changes
+of v0.36.0, v0.36.1 and v0.36.2 at once; v0.36.0 was tagged but has no images.
+The bundled sensor (v0.45.0) and Tenable.sc connector (v0.4.0) are unchanged, and
+no new value, secret or volume is needed.
+
+**Back up the database first.** The migrations of the three releases run in the
+pre-upgrade Job. Read the upgrade notes of
+[v0.36.0](https://docs.openctem.io/operations/upgrade/#from-v035-to-v036),
+[v0.36.1](https://github.com/openctemio/openctem/releases/tag/v0.36.1) and
+[v0.36.2](https://github.com/openctemio/openctem/releases/tag/v0.36.2): several
+things behave differently. Among them:
+
+- a GitHub workflow's `create_ticket` step follows a create policy;
+- dashboards leave out-of-scope assets and findings out
+  (`SCOPE_HIDE_OUT_OF_SCOPE=false` in `api.extraEnv` turns this off);
+- a repository scan closes a finding only when it ran the same rules;
+- a script that replaces the ticket route table with an API key stops working.
+
+**With the [least-privilege database roles](#least-privilege-database-roles)**,
+run the release's `least-privilege-roles.sql` again after the upgrade.
+
+To go back, restore the database backup and install chart 0.50.2: a
+`helm rollback` alone leaves the newer database schema in place.
 
 ## Upgrading to 0.50.2 (sensor v0.45.0, memory of the bundled PostgreSQL)
 

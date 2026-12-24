@@ -149,7 +149,7 @@ expect "ingress: class" "ingressClassName: nginx" "$out"
 expect "ingress: TLS secret" "secretName: t-openctem-gateway-tls" "$out"
 expect "ingress: cert-manager annotation" "cert-manager.io/cluster-issuer: letsencrypt-prod" "$out"
 for r in "/api/v1/agent Prefix" "/api/v2/sensor Prefix" "/api/v1/validation/evidence Prefix" "/scim/v2 Prefix" \
-         "/api/v1/mcp Prefix" "/hooks Prefix" "/api/v1/webhooks/incoming Prefix" "/api/v1/auth/saml Prefix" \
+         "/api/v1/mcp Prefix" "/hooks Prefix" "/api/v1/webhooks/incoming Prefix" "/api/v1/auth/saml Prefix" "/api/v1/auth/sso-test Prefix" \
          "/api/v1/auth/backchannel-logout Prefix" "/api/v1/ws Prefix" "/health Prefix" \
          "/openapi.yaml Prefix" "/docs Prefix"; do
   expect "ingress: $r -> api" "$r -> t-openctem-api" "$routes"

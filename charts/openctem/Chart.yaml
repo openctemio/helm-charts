@@ -29,6 +29,12 @@ annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
     - kind: changed
+      description: "appVersion v0.36.2: the API, web, console, migrations and gateway images move up, with everything of v0.36.0 and v0.36.1 (v0.36.0 has no images). Their migrations run in the existing pre-upgrade Job; back up the database first and read the upgrade note in the README"
+    - kind: changed
+      description: "The gateway files are the v0.36.2 ones: the identity provider sign-in test path goes to the API"
+    - kind: changed
+      description: "With the least-privilege database roles, run the release's least-privilege-roles.sql again after the upgrade"
+    - kind: changed
       description: "The bundled sensor moves to v0.45.0: shared sensors work with their default settings. The seccomp profile file is unchanged"
     - kind: fixed
       description: "The bundled PostgreSQL (evaluation installs) gets 512Mi and at most 768Mi of memory; it had at most 192Mi and could be killed during an install. The upgrade restarts the bundled PostgreSQL once. postgresql.primary.resources and postgresql.primary.resourcesPreset of your own values win"
@@ -64,13 +70,13 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.50.2
+version: 0.51.0
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to
 # follow Semantic Versioning. They should reflect the version the application is using.
 # It is recommended to use it with quotes.
-appVersion: "v0.35.2"
+appVersion: "v0.36.2"
 
 # NOTE: the bundled Bitnami Postgres/Redis subcharts below are for DEV / EVAL
 # ONLY. Production must use external managed datastores (postgresql.enabled=false,

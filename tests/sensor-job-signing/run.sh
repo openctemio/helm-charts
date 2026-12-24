@@ -44,7 +44,7 @@ expect "exporter: no privilege escalation" "allowPrivilegeEscalation: false" "$e
 expect "exporter: read-only root filesystem" "readOnlyRootFilesystem: true" "$ex"
 rest="$(others "$api")"
 reject "no other API pod container mounts the token" "openctem-exporter" "$rest"
-if grep -B2 -A2 'mountPath: /run/openctem-signer-pub' <<<"$rest" | grep -q 'name: signer-pub'; then
+if grep -B2 -A2 'mountPath: /run/openctem-signer-pub' <<<"$rest" | grep 'name: signer-pub' >/dev/null; then
   # Only the signer mounts it writable: the API container is checked below.
   pass "signer mounts the publish volume"
 else
@@ -67,7 +67,7 @@ expect "sensor pin path" "value: /etc/openctem/job-signing/signer.pub" "$dep"
 expect "sensor mounts the exported ConfigMap" "name: t-openctem-api-signer-pub" "$dep"
 expect "sensor needs the key (non-optional item)" "key: signer.pub" "$dep"
 reject "sensor ConfigMap volume not optional" "optional: true" "$dep"
-if grep -B1 -A1 'mountPath: /etc/openctem/job-signing' <<<"$dep" | grep -q 'readOnly: true'; then
+if grep -B1 -A1 'mountPath: /etc/openctem/job-signing' <<<"$dep" | grep 'readOnly: true' >/dev/null; then
   pass "pin mounted read-only"
 else
   fail "pin mounted read-only"

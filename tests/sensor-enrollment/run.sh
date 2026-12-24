@@ -55,9 +55,9 @@ reject "instance: the token is not in the environment" "secretKeyRef" "$dep"
 expect "instance: token Secret mounted read-only, group-readable only" "defaultMode: 0440" "$dep"
 # sdk-go v0.35.0+: an identity enrolled at instance scope refuses to start
 # without shared mode, which needs the sandbox and network confinement.
-if grep -A1 'name: SENSOR_SHARED_MODE' <<<"$dep" | grep -q 'value: "1"'; then pass "instance: SENSOR_SHARED_MODE=1"; else fail "instance: SENSOR_SHARED_MODE=1"; fi
-if grep -A1 'name: SENSOR_SANDBOX$' <<<"$dep" | grep -q 'value: "\?required'; then pass "instance: SENSOR_SANDBOX=required"; else fail "instance: SENSOR_SANDBOX=required"; fi
-if grep -A1 'name: SENSOR_SANDBOX_NETWORK' <<<"$dep" | grep -q 'value: "required"'; then pass "instance: SENSOR_SANDBOX_NETWORK=required"; else fail "instance: SENSOR_SANDBOX_NETWORK=required"; fi
+if grep -A1 'name: SENSOR_SHARED_MODE' <<<"$dep" | grep 'value: "1"' >/dev/null; then pass "instance: SENSOR_SHARED_MODE=1"; else fail "instance: SENSOR_SHARED_MODE=1"; fi
+if grep -A1 'name: SENSOR_SANDBOX$' <<<"$dep" | grep 'value: "\?required' >/dev/null; then pass "instance: SENSOR_SANDBOX=required"; else fail "instance: SENSOR_SANDBOX=required"; fi
+if grep -A1 'name: SENSOR_SANDBOX_NETWORK' <<<"$dep" | grep 'value: "required"' >/dev/null; then pass "instance: SENSOR_SANDBOX_NETWORK=required"; else fail "instance: SENSOR_SANDBOX_NETWORK=required"; fi
 expect "instance: local policy mounted" "name: SENSOR_LOCAL_POLICY" "$dep"
 expect "instance: the sensor's own seccomp profile" "type: Localhost" "$dep"
 pdep="$(render -s templates/sensor-deployment.yaml)"

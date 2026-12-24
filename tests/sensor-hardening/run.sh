@@ -120,7 +120,7 @@ expect "installer writes only the openctem seccomp dir" 'path: "/var/lib/kubelet
 expect "installer drops capabilities" 'drop: ["ALL"]' "$out"
 expect "installer has no service account token" "automountServiceAccountToken: false" "$out"
 reject "installer never privileged" "privileged: true" "$out"
-file="$(grep -o 'openctem/sensor-[0-9a-f]*\.json' <<<"$out" | head -1)"
+file="$(grep -o 'openctem/sensor-[0-9a-f]*\.json' <<<"$out" | sed -n 1p)"
 expect "installer writes the file the Deployment names" "/host/$(basename "$file")" "$out"
 out="$(renderAll --set sensor.sandbox.seccompProfile=openctem --set sensor.sandbox.installProfile=false)"
 reject "installProfile=false: no installer" "kind: DaemonSet" "$out"

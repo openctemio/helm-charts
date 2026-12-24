@@ -41,7 +41,7 @@ kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f - >/d
 
 app="$(sed -nE 's/^appVersion:[[:space:]]*"?([^"[:space:]]+)"?[[:space:]]*$/\1/p' "$chart/Chart.yaml")"
 # The chart's default server image (openctem-server from OpenCTEM v0.23.0).
-api_repo="$(sed -nE 's/^    repository: (ghcr\.io\/openctemio\/openctem-(server|api))[[:space:]]*$/\1/p' "$chart/values.yaml" | head -n 1)"
+api_repo="$(sed -nE 's/^    repository: (ghcr\.io\/openctemio\/openctem-(server|api))[[:space:]]*$/\1/p' "$chart/values.yaml" | sed -n 1p)"
 if ! docker manifest inspect "$api_repo:$app" >/dev/null 2>&1; then
   # Enrollment needs the API and its migrations: nothing to run against.
   echo "notice: $api_repo:$app is not published; the shared sensor run needs the API, skipped"
@@ -98,7 +98,7 @@ sensor_log() {
 wait_log() {
   local pattern="$1" deadline=$((SECONDS + timeout))
   while ((SECONDS < deadline)); do
-    if sensor_log | grep -Eq "$pattern"; then return 0; fi
+    if sensor_log | grep -E "$pattern" >/dev/null; then return 0; fi
     sleep 3
   done
   return 1
@@ -117,12 +117,12 @@ if wait_log "Enrolled: shared sensor"; then
 else
   fail "sensor enrolled as a shared sensor of the instance"
 fi
-if sensor_log | grep -q "Shared mode: every job sandboxed and network-confined"; then
+if sensor_log | grep "Shared mode: every job sandboxed and network-confined" >/dev/null; then
   pass "sensor runs in shared mode (sandboxed, network-confined)"
 else
   fail "sensor runs in shared mode (sandboxed, network-confined)"
 fi
-if sensor_log | grep -q "SENSOR_SHARED_MODE=1"; then
+if sensor_log | grep "SENSOR_SHARED_MODE=1" >/dev/null; then
   fail "sensor refused its identity for want of shared mode"
 else
   pass "no shared-mode refusal in the sensor log"
@@ -150,7 +150,7 @@ pub="$(kubectl -n "$ns" get configmap "$rel-openctem-api-signer-pub" -o jsonpath
 if [[ "$pub" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
   pass "exporter published the signer's public key to the ConfigMap"
   kid="SHA256:$(printf '%s' "$pub" | base64 -d | sha256sum | cut -d' ' -f1)"
-  if sensor_log | grep -q "Signed jobs: required.*$kid"; then
+  if sensor_log | grep "Signed jobs: required.*$kid" >/dev/null; then
     pass "sensor requires jobs signed by the pinned signer key ($kid)"
   else
     fail "sensor requires jobs signed by the pinned signer key ($kid): $(sensor_log | grep -i 'signed jobs' | tail -2)"
@@ -158,7 +158,7 @@ if [[ "$pub" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
 else
   fail "exporter published the signer's public key to the ConfigMap (got '$pub')"
 fi
-if kubectl -n "$ns" logs "deploy/$rel-openctem-api" -c signer-pub-exporter 2>/dev/null | grep -q "published to ConfigMap"; then
+if kubectl -n "$ns" logs "deploy/$rel-openctem-api" -c signer-pub-exporter 2>/dev/null | grep "published to ConfigMap" >/dev/null; then
   pass "exporter logged the publication"
 else
   fail "exporter logged the publication"

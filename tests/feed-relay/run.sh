@@ -45,16 +45,16 @@ expect "newInstallRelay=false: Job still registers the token" '- "sensor-token"'
 # 3. sensor.feedRelay.enabled=false: SENSOR_FEED_RELAY=0 and no flag
 #    (a sensor that never relays cannot be the relay).
 out="$(render "${inst[@]}" --set sensor.feedRelay.enabled=false "${dep[@]}")"
-if grep -A1 'name: SENSOR_FEED_RELAY$' <<<"$out" | grep -q 'value: "0"'; then pass "enabled=false: SENSOR_FEED_RELAY=0"; else fail "enabled=false: SENSOR_FEED_RELAY=0"; fi
+if grep -A1 'name: SENSOR_FEED_RELAY$' <<<"$out" | grep 'value: "0"' >/dev/null; then pass "enabled=false: SENSOR_FEED_RELAY=0"; else fail "enabled=false: SENSOR_FEED_RELAY=0"; fi
 out="$(render "${inst[@]}" --set sensor.feedRelay.enabled=false "${job[@]}")"
 reject "enabled=false: no -feed-relay" '-feed-relay' "$out"
 
 # 4. Origins reach the sensor and the signer; off drops both.
 orig=(--set 'sensor.feedRelay.origins[0]=https://mirror.example.com/vulnfeed/latest/download' --set 'sensor.feedRelay.origins[1]=https://m2.example.com:8443')
 out="$(render "${inst[@]}" "${orig[@]}" "${dep[@]}")"
-if grep -A1 'name: SENSOR_FEED_RELAY_ORIGINS' <<<"$out" | grep -q 'value: "https://mirror.example.com/vulnfeed/latest/download,https://m2.example.com:8443"'; then pass "origins: sensor env"; else fail "origins: sensor env"; fi
+if grep -A1 'name: SENSOR_FEED_RELAY_ORIGINS' <<<"$out" | grep 'value: "https://mirror.example.com/vulnfeed/latest/download,https://m2.example.com:8443"' >/dev/null; then pass "origins: sensor env"; else fail "origins: sensor env"; fi
 out="$(render "${inst[@]}" "${orig[@]}" "${api[@]}")"
-if grep -A1 'name: SIGNER_FEED_ORIGINS' <<<"$out" | grep -q 'value: "https://github.com/openctemio/vulnfeed-bundles/releases/latest/download,https://github.com/openctemio/openctem/releases/latest/download,https://mirror.example.com/vulnfeed/latest/download,https://m2.example.com:8443"'; then pass "origins: signer allowlist keeps the official origins"; else fail "origins: signer allowlist"; fi
+if grep -A1 'name: SIGNER_FEED_ORIGINS' <<<"$out" | grep 'value: "https://github.com/openctemio/vulnfeed-bundles/releases/latest/download,https://github.com/openctemio/openctem/releases/latest/download,https://mirror.example.com/vulnfeed/latest/download,https://m2.example.com:8443"' >/dev/null; then pass "origins: signer allowlist keeps the official origins"; else fail "origins: signer allowlist"; fi
 out="$(render "${inst[@]}" "${dep[@]}")"
 reject "no origins: no SENSOR_FEED_RELAY_ORIGINS" "SENSOR_FEED_RELAY_ORIGINS" "$out"
 out="$(render "${inst[@]}" "${api[@]}")"
@@ -74,7 +74,7 @@ must_fail "signer allowlist set twice" "SIGNER_FEED_ORIGINS is set in api.signer
 rel=(--set sensor.profile=relay --set sensor.image.tag=v0.42.0)
 out="$(render "${inst[@]}" "${rel[@]}" "${dep[@]}")"
 expect "relay profile: the -relay image" 'image: "ghcr.io/openctemio/sensor:v0.42.0-relay"' "$out"
-if grep -A1 'name: SENSOR_FEED_RELAY$' <<<"$out" | grep -q 'value: "1"'; then pass "relay profile: SENSOR_FEED_RELAY=1"; else fail "relay profile: SENSOR_FEED_RELAY=1"; fi
+if grep -A1 'name: SENSOR_FEED_RELAY$' <<<"$out" | grep 'value: "1"' >/dev/null; then pass "relay profile: SENSOR_FEED_RELAY=1"; else fail "relay profile: SENSOR_FEED_RELAY=1"; fi
 out="$(render "${inst[@]}" --set sensor.profile=relay --set sensor.image.tag=v0.42.0-relay "${dep[@]}")"
 expect "relay profile: a -relay tag is kept as is" 'image: "ghcr.io/openctemio/sensor:v0.42.0-relay"' "$out"
 out="$(render "${inst[@]}" --set sensor.profile=relay --set sensor.image.tag=v0.43.1 --set sensor.image.digest=sha256:$(printf 'a%.0s' $(seq 64)) "${dep[@]}")"

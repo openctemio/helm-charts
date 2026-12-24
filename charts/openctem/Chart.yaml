@@ -28,6 +28,8 @@ maintainers:
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
+    - kind: fixed
+      description: "The bundled gateway carries every console and sensor file of its OpenCTEM release, not a fixed list, and its configuration is checked in every mode the chart offers"
     - kind: changed
       description: "appVersion v0.36.2: the API, web, console, migrations and gateway images move up, with everything of v0.36.0 and v0.36.1 (v0.36.0 has no images). Their migrations run in the existing pre-upgrade Job; back up the database first and read the upgrade note in the README"
     - kind: changed
@@ -70,7 +72,7 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.51.0
+version: 0.51.1
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to

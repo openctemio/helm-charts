@@ -205,6 +205,12 @@ jobs:
           # of stub API/UI upstreams and checks the routing over real HTTPS.
           tests/gateway/caddy-smoke.sh
 
+      - name: Gateway configuration in every mode (caddy validate)
+        run: |
+          # Every TLS mode, console site mode and sensor routing the chart
+          # offers, with exactly the files the ConfigMap holds.
+          tests/gateway/config.sh
+
       - name: Memory of the bundled PostgreSQL
         run: tests/bundled-postgres/run.sh
 

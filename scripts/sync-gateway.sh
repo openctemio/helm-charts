@@ -13,9 +13,12 @@
 #   admin/        the platform console's own site (OPENCTEM_ADMIN_SITE)
 #   sensors/      layer-4 routing of the sensor host (sensor protocol v3,
 #                 OpenCTEM RFC-059), imported by the Caddyfile
-# The TLS mode files (files/gateway/modes/) stay chart-owned: the chart serves
-# port 80 only in modes acme and http, so its internal/files modes do not
-# import the compose file's port-80 redirect.
+#   modes/*.global, modes/*.admin   the TLS modes' settings, except the main site's
+# Every file of admin/ and sensors/ is copied, whatever its name: a gateway
+# release can add one, and Caddy refuses a configuration whose import is missing.
+# The main site's TLS mode files (files/gateway/modes/*.site) stay chart-owned:
+# the chart serves port 80 only in modes acme and http, so its internal/files
+# modes do not import the compose file's port-80 redirect.
 #
 #   scripts/sync-gateway.sh vX.Y.Z     copy from a release (what the chart ships)
 #   scripts/sync-gateway.sh <ref>      copy from a branch or commit (default develop)
@@ -32,7 +35,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="$ROOT/charts/openctem/files/gateway"
 PLATFORM_REPO="${PLATFORM_REPO:-https://github.com/openctemio/openctem.git}"
 ref="${1:-develop}"
-files=(Caddyfile planes.caddy entrypoint.sh servers.common sensors/off.wrappers sensors/alpn.wrappers sensors/passthrough.wrappers admin/off.site admin/off.tenant admin/on.site admin/on.tenant)
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -44,7 +46,12 @@ sha="$(git -C "$tmp" rev-parse "FETCH_HEAD^{commit}")"
 src=server/deploy/gateway
 git -C "$tmp" cat-file -e "FETCH_HEAD:$src" 2>/dev/null || src=api/deploy/gateway
 
-mkdir -p "$DEST/sensors" "$DEST/admin"
+mapfile -t files < <(git -C "$tmp" ls-tree -r --name-only "FETCH_HEAD:$src" |
+  grep -E '^(Caddyfile|planes\.caddy|entrypoint\.sh|servers\.common|(admin|sensors)/[^/]+|modes/[^/]+\.(global|admin))$')
+
+mkdir -p "$DEST/sensors" "$DEST/admin" "$DEST/modes"
+# A file the release no longer has must not stay in the chart.
+rm -f "$DEST"/admin/* "$DEST"/sensors/* "$DEST"/modes/*.global "$DEST"/modes/*.admin
 for f in "${files[@]}"; do
   git -C "$tmp" show "FETCH_HEAD:$src/$f" > "$DEST/$f"
 done

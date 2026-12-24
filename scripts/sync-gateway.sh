@@ -49,12 +49,23 @@ git -C "$tmp" cat-file -e "FETCH_HEAD:$src" 2>/dev/null || src=api/deploy/gatewa
 mapfile -t files < <(git -C "$tmp" ls-tree -r --name-only "FETCH_HEAD:$src" |
   grep -E '^(Caddyfile|planes\.caddy|entrypoint\.sh|servers\.common|(admin|sensors)/[^/]+|modes/[^/]+\.(global|admin))$')
 
+# Everything is read into a new directory first; the chart's copies are
+# replaced only when all of it is there.
+for want in Caddyfile planes.caddy entrypoint.sh; do
+  if [[ " ${files[*]} " != *" $want "* ]]; then
+    echo "$ref has no $src/$want: the chart's gateway files are unchanged" >&2
+    exit 1
+  fi
+done
+mkdir -p "$tmp/new/sensors" "$tmp/new/admin" "$tmp/new/modes"
+for f in "${files[@]}"; do
+  git -C "$tmp" show "FETCH_HEAD:$src/$f" > "$tmp/new/$f"
+done
+
 mkdir -p "$DEST/sensors" "$DEST/admin" "$DEST/modes"
 # A file the release no longer has must not stay in the chart.
 rm -f "$DEST"/admin/* "$DEST"/sensors/* "$DEST"/modes/*.global "$DEST"/modes/*.admin
-for f in "${files[@]}"; do
-  git -C "$tmp" show "FETCH_HEAD:$src/$f" > "$DEST/$f"
-done
+cp -R "$tmp/new/." "$DEST/"
 chmod 0644 "$DEST/Caddyfile" "$DEST/planes.caddy"
 
 # What UPSTREAM records: a release tag as it is, anything else (a branch) as

@@ -143,6 +143,8 @@ jobs:
           # files/gateway/UPSTREAM (scripts/sync-gateway.sh writes both), and
           # a warning says when that release is behind openctem develop.
           LATEST_REF=develop tests/gateway/upstream.sh
+          # The sync itself: all or nothing.
+          tests/gateway/sync.sh
 
       - name: Operator monitoring (render checks)
         run: |

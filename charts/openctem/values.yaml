@@ -759,6 +759,7 @@ ui:
 #     /api/v1/mcp                                          MCP (oct_ key)
 #     /api/v1/webhooks/incoming/                           Jira/GitHub webhooks
 #     /api/v1/auth/saml/                                   SAML metadata, login, ACS
+#     /api/v1/auth/sso-test                                identity provider sign-in test
 #     /api/v1/auth/backchannel-logout                      OIDC back-channel logout
 #     /api/v1/ws                                           browser WebSocket
 #     /health  /openapi.yaml  /docs                        (exact paths)

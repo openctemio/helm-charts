@@ -1,0 +1,24 @@
+name: Platform release check
+
+# Goes red when the chart is behind the newest OpenCTEM release, so a release
+# whose chart PR was not opened is seen (scripts/check-platform-release.sh).
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  behind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: The chart installs the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check-platform-release.sh

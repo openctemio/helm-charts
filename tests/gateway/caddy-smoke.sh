@@ -112,7 +112,7 @@ start_gateway() { # start_gateway <dir> <container port>
     echo "--- gateway exited"; docker logs "$net-gw" 2>&1 | tail -30
     return 1
   fi
-  hostport="$(docker port "$net-gw" "$port/tcp" | head -1 | sed 's/.*://')"
+  hostport="$(docker port "$net-gw" "$port/tcp" | sed -n 1p | sed 's/.*://')"
 }
 
 wait_up() { # wait_up <curl args...>
@@ -204,7 +204,7 @@ if grep -qi '^strict-transport-security:' <(curl -s -D - -o /dev/null "${r[@]}" 
 if grep -qi '^via:' <<<"$hdrs"; then fail "internal: Via header not removed"; else pass "internal: no Via header"; fi
 mapfile -t live < "$d/liveness"
 if docker exec "$net-gw" "${live[@]}"; then pass "internal: liveness probe command succeeds"; else fail "internal: liveness probe fails"; fi
-if docker exec "$net-gw" id -u | grep -qx 1000; then pass "internal: runs as uid 1000"; else fail "internal: not uid 1000"; fi
+if docker exec "$net-gw" id -u | grep -x 1000 >/dev/null; then pass "internal: runs as uid 1000"; else fail "internal: not uid 1000"; fi
 
 # 2. TLS mode http (behind a TLS proxy): port 80 only.
 d="$tmp/http"; mkdir -p "$d"
@@ -248,7 +248,7 @@ if [ "${SKIP_L4:-}" != 1 ]; then
       || docker build -q -t "$l4" "$repo#$ref:api/deploy/gateway" >/dev/null
   fi
   if [ -z "$l4" ]; then
-    l4="$(helm template t "$chart" "${common[@]}" -s templates/gateway-caddy.yaml | sed -n 's/^ *image: "\(.*\)"$/\1/p' | head -1)"
+    l4="$(helm template t "$chart" "${common[@]}" -s templates/gateway-caddy.yaml | sed -n 's/^ *image: "\(.*\)"$/\1/p' | sed -n 1p)"
   fi
   docker run -d --name "$net-mtls" --network "$net" --network-alias t-openctem-sensor-stub python:3.13-alpine \
     python3 -u -c '
@@ -282,7 +282,7 @@ while True:
     </dev/null >/dev/null 2>&1 || true
   sleep 1
   # PROXY protocol v2 signature: \r\n\r\n\0\r\nQUIT\n
-  if docker logs "$net-mtls" 2>&1 | grep -q '^got 0d0a0d0a000d0a515549540a'; then
+  if docker logs "$net-mtls" 2>&1 | grep '^got 0d0a0d0a000d0a515549540a' >/dev/null; then
     pass "alpn: the sensor ALPN id reaches the mTLS port behind a PROXY v2 header"
   else
     fail "alpn: the sensor ALPN id did not reach the mTLS port ($(docker logs "$net-mtls" 2>&1 | tail -3))"

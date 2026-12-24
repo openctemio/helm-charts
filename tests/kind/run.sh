@@ -83,7 +83,7 @@ EOF
 
 app="$(sed -nE 's/^appVersion:[[:space:]]*"?([^"[:space:]]+)"?[[:space:]]*$/\1/p' "$chart/Chart.yaml")"
 # The chart's default server image (openctem-server from OpenCTEM v0.23.0).
-api_repo="$(sed -nE 's/^    repository: (ghcr\.io\/openctemio\/openctem-(server|api))[[:space:]]*$/\1/p' "$chart/values.yaml" | head -n 1)"
+api_repo="$(sed -nE 's/^    repository: (ghcr\.io\/openctemio\/openctem-(server|api))[[:space:]]*$/\1/p' "$chart/values.yaml" | sed -n 1p)"
 published=0
 if docker manifest inspect "$api_repo:$app" >/dev/null 2>&1; then
   published=1
@@ -141,7 +141,7 @@ sensor_log() {
 wait_log() {
   local pattern="$1" deadline=$((SECONDS + timeout))
   while ((SECONDS < deadline)); do
-    if sensor_log | grep -Eq "$pattern"; then return 0; fi
+    if sensor_log | grep -E "$pattern" >/dev/null; then return 0; fi
     sleep 2
   done
   return 1
@@ -252,7 +252,7 @@ else
   fail "local store survived the pod replacement: before: $store_before; after: $(grep '^store-dir ' <<<"$modes" || true)"
 fi
 if wait_log "pairing with|has mode"; then
-  if sensor_log | grep -q "has mode"; then
+  if sensor_log | grep "has mode" >/dev/null; then
     fail "sensor accepts its identity after the pod was replaced"
   else
     pass "sensor accepts its identity after the pod was replaced"

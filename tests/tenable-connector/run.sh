@@ -59,7 +59,7 @@ for want in "replicas: 1" "type: Recreate" "automountServiceAccountToken: false"
   expect "Deployment: $want" "$want" "$dep"
 done
 reject "token not in the environment" "name: SENSOR_ENROLLMENT_TOKEN$" "$dep"
-if grep -A1 'name: TENABLE_SC_MANAGED' <<<"$dep" | grep -q 'value: "1"'; then pass "managed mode"; else fail "managed mode"; fi
+if grep -A1 'name: TENABLE_SC_MANAGED' <<<"$dep" | grep 'value: "1"' >/dev/null; then pass "managed mode"; else fail "managed mode"; fi
 expect "deny ranges: cluster CIDRs and built-ins" 'value: "127.0.0.0/8,0.0.0.0/8,169.254.0.0/16,::1/128,fe80::/10,10.42.0.0/16,10.43.0.0/16"' "$dep"
 rev2="$(helm template t "$chart" --set api.appEnv=development "${on[@]}" -s templates/tenable-connector-deployment.yaml 2>&1)"
 expect "revision annotation" 'openctem.io/release-revision: "1"' "$rev2"

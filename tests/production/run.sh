@@ -117,7 +117,7 @@ if [ "$n" = 1 ]; then pass "api.extraEnv GOMEMLIMIT wins, no duplicate"; else fa
 #     api.extraEnv entry wins, and no console means no entry.
 api="$(render -f "$prod" -s templates/api-deployment.yaml)"
 expect "platform hosts: the console Service" "name: OPENCTEM_HTTPSEC_PLATFORM_HOSTS" "$api"
-expect "platform hosts: value is the console Service name" "value: $(helm template t "$chart" -f "$prod" -s templates/console-deployment.yaml | awk '/^kind: Service/{f=1} f&&/^  name:/{print $2; exit}')" "$api"
+expect "platform hosts: value is the console Service name" "value: $(helm template t "$chart" -f "$prod" -s templates/console-deployment.yaml | awk '/^kind: Service/{f=1} f&&/^  name:/&&!n++{print $2}')" "$api"
 api="$(render -f "$prod" --set 'api.extraEnv[0].name=OPENCTEM_HTTPSEC_PLATFORM_HOSTS' --set 'api.extraEnv[0].value=other' -s templates/api-deployment.yaml)"
 n="$(grep -c 'name: OPENCTEM_HTTPSEC_PLATFORM_HOSTS' <<<"$api" || true)"
 if [ "$n" = 1 ]; then pass "platform hosts: api.extraEnv wins, no duplicate"; else fail "OPENCTEM_HTTPSEC_PLATFORM_HOSTS rendered $n times"; fi

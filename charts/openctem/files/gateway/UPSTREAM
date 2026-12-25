@@ -3,19 +3,21 @@
 # change the monorepo, then run scripts/sync-gateway.sh <ref>. CI
 # (tests/gateway/upstream.sh) fails when a copy differs from its sha256 below
 # or from the ref.
-ref=v0.36.2
-files=Caddyfile admin/off.site admin/off.tenant admin/on.site admin/on.tenant entrypoint.sh modes/acme.admin modes/acme.global modes/files.admin modes/files.global modes/http.admin modes/http.global modes/internal.admin modes/internal.global planes.caddy sensors/alpn.wrappers sensors/off.wrappers sensors/passthrough.wrappers servers.common
+ref=v0.36.3
+files=Caddyfile admin/localhost.names admin/off.site admin/off.tenant admin/on.site admin/on.tenant admin/others.names entrypoint.sh modes/acme.admin modes/acme.global modes/files.admin modes/files.global modes/http.admin modes/http.global modes/internal.admin modes/internal.global planes.caddy sensors/alpn.wrappers sensors/off.wrappers sensors/passthrough.wrappers servers.common
 d153aa23ea61d9668dc39449bbb5d107cccb8139fd50bf94cc536ef38163f7b8  Caddyfile
-e71e95f106792a47087993604cccc499ed5071c3c6fd837895019bf6e21a1218  admin/off.site
+c4c9486c1ab2663e155bbdbd9cf8a93344c0b2c6303774f1357ef29a28558ebc  admin/localhost.names
+3bcff5e68c5599f1103b70626dd975f81364fae7b231881c5979940a6793c4d1  admin/off.site
 e71e95f106792a47087993604cccc499ed5071c3c6fd837895019bf6e21a1218  admin/off.tenant
-b659668bb608af6860d67a2bc0ced77a41ccf914c64a861a33f90b9ba5481e43  admin/on.site
+a97e707a9cede56f5b3636ba4c2a8c422db7c03d5c3adc43407df0f210ddf894  admin/on.site
 fb4ade7e950f19b6b60de316fb914bb2123a6d425c42c9f09d2010ea85c7cb9d  admin/on.tenant
-c082217c3dcbc1d4bc61f62ebe181c2ad76518cd0cef4f15c39567abe2a98cda  entrypoint.sh
+8875430ad3249c4a44e15dba9a761a9018abe048c24f6432674da9f68653f119  admin/others.names
+91dd32f8bed0af6e6d2a99918b11afed99ab68db65ff231a4e6fc1ad9d100933  entrypoint.sh
 fee1516fe0861c4e13c5004de4563bffc35b5d9ca3981368c7c4fd451e597692  modes/acme.admin
-46498fc614844dcbb4d6f6ae1b22d02bc2d23f6b00721b1a786a781302c25580  modes/acme.global
+58569d36e7fd5d74f4768dee6758afe72dcc8f47146cdfe042a3cf8958e30213  modes/acme.global
 f9de4c75bd0ff09cad15f5fa92f66e828039e02ed876e348b4670cc6c22eba1c  modes/files.admin
 b4b138085a8e456795cf0fc220389c3863b9ddff67a88359f48b4e674b8a1cf8  modes/files.global
-acd2c695d6e26a0126ced4492503a10f13a56b31208bd47924ecb0cc346ca7cb  modes/http.admin
+369b5033fe77f07c291f43d1b433d10b722fcfc5f75eef7035a7a14644182fdf  modes/http.admin
 d38ea0bfdaf4267db1a1a0f74a53901e472d833b033df511b2e9bb58029b3fc9  modes/http.global
 3dbcbbe411c357352fbc7677f1d46508b6222f5b028676a8f4354420c1f527c7  modes/internal.admin
 56d4abb568cb07946aa733423af61ba41d7cf3ead3ea3563640e2ce9da981d7b  modes/internal.global

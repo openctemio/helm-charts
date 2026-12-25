@@ -208,6 +208,12 @@ spec:
             {{- end }}
             - name: OPENCTEM_ADMIN_PORT
               value: {{ .Values.admin.site.port | quote }}
+            {{- $adminUrl := include "openctem.adminPublicUrl" . }}
+            {{- if and (eq $tlsMode "http") $adminUrl }}
+            # Behind your own proxy the console answers this name too.
+            - name: OPENCTEM_ADMIN_PUBLIC_URL
+              value: {{ $adminUrl | quote }}
+            {{- end }}
             - name: OPENCTEM_ADMIN_ALLOWED_CIDRS
               value: {{ include "openctem.adminAllowedCidrs" . | quote }}
             {{- end }}

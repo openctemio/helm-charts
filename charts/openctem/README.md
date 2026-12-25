@@ -52,7 +52,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.49.0 and 0.49.1 | v0.35.0 | same |
 | 0.50.0 | v0.35.1 | same |
 | 0.50.1 and 0.50.2 | v0.35.2 | same |
-| 0.51.0 and later | v0.36.2 | same |
+| 0.51.0 and 0.51.1 | v0.36.2 | same |
+| 0.52.0 and later | v0.36.3 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1166,6 +1167,31 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.52.0 (OpenCTEM v0.36.3)
+
+Chart 0.52.0 moves `appVersion` from v0.36.2 to v0.36.3. The bundled sensor
+(v0.45.0) and Tenable.sc connector (v0.4.0) are unchanged, and no new value,
+secret or volume is needed.
+
+**Back up the database first.** The migrations run in the pre-upgrade Job and
+remove two tables that nothing uses. Read the
+[upgrade notes of v0.36.3](https://docs.openctem.io/operations/upgrade/#from-v0362-to-v0363)
+before you upgrade: several things behave differently. Automations with a
+condition, repositories with two default branches and scripts that change the
+scope with an API key need a look.
+
+**The console's host name.** The bundled gateway now serves the console only
+under its own name (`gateway.host` in port mode, `admin.site.host` in host mode,
+and with `tls.mode=http` also the name in `admin.publicUrl`) and, in port mode,
+`localhost`, so `kubectl port-forward` with `https://localhost:8443/` keeps
+working. Any other name, such as a load balancer's address, gets `421`: reach
+the console by one of these names.
+
+Before you go back, approve or reject what waits on the Scope page and switch
+off Tenable.sc connectors that wait for a scope confirmation. Then restore the
+database backup and install chart 0.51.1: a `helm rollback` alone leaves the
+newer database schema in place.
 
 ## Upgrading to 0.51.0 (OpenCTEM v0.36.2)
 

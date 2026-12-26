@@ -3,7 +3,7 @@
 # change the monorepo, then run scripts/sync-gateway.sh <ref>. CI
 # (tests/gateway/upstream.sh) fails when a copy differs from its sha256 below
 # or from the ref.
-ref=v0.36.4
+ref=v0.36.5
 files=Caddyfile admin/localhost.names admin/off.site admin/off.tenant admin/on.site admin/on.tenant admin/others.names entrypoint.sh modes/acme.admin modes/acme.global modes/files.admin modes/files.global modes/http.admin modes/http.global modes/internal.admin modes/internal.global planes.caddy sensors/alpn.wrappers sensors/off.wrappers sensors/passthrough.wrappers servers.common
 d153aa23ea61d9668dc39449bbb5d107cccb8139fd50bf94cc536ef38163f7b8  Caddyfile
 c4c9486c1ab2663e155bbdbd9cf8a93344c0b2c6303774f1357ef29a28558ebc  admin/localhost.names

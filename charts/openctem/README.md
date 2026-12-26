@@ -54,7 +54,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.50.1 and 0.50.2 | v0.35.2 | same |
 | 0.51.0 and 0.51.1 | v0.36.2 | same |
 | 0.52.0 | v0.36.3 | same |
-| 0.53.0 and later | v0.36.4 | same |
+| 0.53.0 | v0.36.4 | same |
+| 0.53.1 and later | v0.36.5 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1168,6 +1169,16 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.53.1 (OpenCTEM v0.36.5)
+
+Chart 0.53.1 moves `appVersion` from v0.36.4 to v0.36.5. The release has no new
+migration, value, secret or volume. It brings back the token limit field and the
+start button on the page of new AI work. Coming from an older chart, read the
+sections below too.
+
+To go back to chart 0.53.0, `helm rollback` is enough: the database schema is
+the same.
 
 ## Upgrading to 0.53.0 (OpenCTEM v0.36.4)
 

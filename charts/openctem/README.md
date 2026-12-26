@@ -53,7 +53,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.50.0 | v0.35.1 | same |
 | 0.50.1 and 0.50.2 | v0.35.2 | same |
 | 0.51.0 and 0.51.1 | v0.36.2 | same |
-| 0.52.0 and later | v0.36.3 | same |
+| 0.52.0 | v0.36.3 | same |
+| 0.53.0 and later | v0.36.4 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1167,6 +1168,22 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.53.0 (OpenCTEM v0.36.4)
+
+Chart 0.53.0 moves `appVersion` from v0.36.3 to v0.36.4. The bundled sensor
+(v0.45.0) and Tenable.sc connector (v0.4.0) are unchanged, and no new value,
+secret or volume is needed.
+
+**Back up the database first.** The migrations run in the pre-upgrade Job. They
+remove no table or column. Read the
+[upgrade notes of v0.36.4](https://docs.openctem.io/operations/upgrade/#from-v0363-to-v0364)
+before you upgrade: a CI/CD project whose gate policy blocks can turn red when
+an expected scan did not run, and exceptions approved by too few people stop
+closing new findings.
+
+To go back, restore the database backup and install chart 0.52.0: a
+`helm rollback` alone leaves the newer database schema in place.
 
 ## Upgrading to 0.52.0 (OpenCTEM v0.36.3)
 

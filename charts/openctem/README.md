@@ -55,7 +55,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.51.0 and 0.51.1 | v0.36.2 | same |
 | 0.52.0 | v0.36.3 | same |
 | 0.53.0 | v0.36.4 | same |
-| 0.53.1 and later | v0.36.5 | same |
+| 0.53.1 | v0.36.5 | same |
+| 0.54.0 and later | v0.37.0 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1169,6 +1170,24 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.54.0 (OpenCTEM v0.37.0)
+
+Chart 0.54.0 moves `appVersion` from v0.36.5 to v0.37.0. The bundled sensor
+(v0.45.0) and Tenable.sc connector (v0.4.0) are unchanged, and no new value,
+secret or volume is needed.
+
+**Back up the database first.** The migrations run in the pre-upgrade Job. They
+remove no table or column. They build one index on the findings table, which
+needs free disk space and takes longer on a large table; findings can be read
+and written meanwhile. Read the
+[upgrade notes of v0.37.0](https://docs.openctem.io/operations/upgrade/#from-v0365-to-v0370)
+before you upgrade: the built-in Member and Viewer roles no longer see leaked
+accounts, custom roles read AI answers on the findings they may open, and
+automations that ask the AI need an owner with that permission.
+
+To go back, restore the database backup and install chart 0.53.1: a
+`helm rollback` alone leaves the newer database schema in place.
 
 ## Upgrading to 0.53.1 (OpenCTEM v0.36.5)
 

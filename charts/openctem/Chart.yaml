@@ -29,6 +29,8 @@ annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
     - kind: changed
+      description: "appVersion v0.37.0: the API, web, console, migrations and gateway images move up. Its migrations run in the existing pre-upgrade Job; back up the database first and read the upgrade notes of v0.37.0"
+    - kind: changed
       description: "appVersion v0.36.5: the API, web, console, migrations and gateway images move up. It has no new migration; it brings back the start button of new AI work"
     - kind: changed
       description: "appVersion v0.36.4: the API, web, console, migrations and gateway images move up. Its migrations run in the existing pre-upgrade Job; back up the database first and read the upgrade notes of v0.36.4"
@@ -82,13 +84,13 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.53.1
+version: 0.54.0
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to
 # follow Semantic Versioning. They should reflect the version the application is using.
 # It is recommended to use it with quotes.
-appVersion: "v0.36.5"
+appVersion: "v0.37.0"
 
 # NOTE: the bundled Bitnami Postgres/Redis subcharts below are for DEV / EVAL
 # ONLY. Production must use external managed datastores (postgresql.enabled=false,

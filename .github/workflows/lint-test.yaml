@@ -222,6 +222,8 @@ jobs:
           # OpenCTEM tag and sensor.image.tag a released sensor tag
           # (openctemio/openctem RFC-037).
           tests/versions/run.sh
+          # The check that the chart keeps up with the releases, on made-up ones.
+          tests/versions/platform-release.sh
           STRICT=1 tests/versions/check-published.sh
 
       - name: Install kubeconform

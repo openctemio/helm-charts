@@ -96,7 +96,7 @@ sensor_log() {
   kubectl -n "$ns" logs "$pod" --previous 2>/dev/null || true
 }
 wait_log() {
-  local pattern="$1" deadline=$((SECONDS + timeout))
+  local pattern="$1" deadline=$((SECONDS + ${2:-timeout}))
   while ((SECONDS < deadline)); do
     if sensor_log | grep -E "$pattern" >/dev/null; then return 0; fi
     sleep 3
@@ -111,11 +111,18 @@ psql_q() {
     'PGPASSWORD="${POSTGRES_PASSWORD:-$(cat "$POSTGRES_PASSWORD_FILE" 2>/dev/null)}" psql -h 127.0.0.1 -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DATABASE:-${POSTGRES_DB:-postgres}}" -tAc "$0"' "$1" 2>/dev/null || true
 }
 
-# 2. Enrolled as a shared sensor, in shared mode, and stays up.
-if wait_log "Enrolled: shared sensor"; then
+# 2. Enrolled as a shared sensor, in shared mode, and stays up. On its first
+#    try: a sensor that presents its token before the API knows it waits 15
+#    minutes (sensor v0.45.0).
+if wait_log "Enrolled: shared sensor" 300; then
   pass "sensor enrolled as a shared sensor of the instance"
 else
-  fail "sensor enrolled as a shared sensor of the instance"
+  fail "sensor enrolled as a shared sensor of the instance within 5 minutes"
+fi
+if sensor_log | grep "Pairing stopped" >/dev/null; then
+  fail "the API knew the enrollment token on the sensor's first try"
+else
+  pass "the API knew the enrollment token on the sensor's first try"
 fi
 if sensor_log | grep "Shared mode: every job sandboxed and network-confined" >/dev/null; then
   pass "sensor runs in shared mode (sandboxed, network-confined)"

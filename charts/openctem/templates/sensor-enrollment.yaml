@@ -9,9 +9,14 @@ the instance (api docs/rfcs/RFC-100-shared-sensors.md §7).
   -from-env SENSOR_INSTANCE_ENROLLMENT_TOKEN`: the API stores the token's
   keyed hash, valid one hour, spent by the first sensor that presents it. A
   value already registered (an upgrade) is left alone.
+- The API pod runs the same step in an init container, so a token is
+  registered before the API answers. A sensor that presents a token the API
+  does not know waits 15 minutes before it tries again (sensor v0.45.0), and
+  it reaches the API seconds after its start, often before the Job runs. The
+  Job stays for an API pod that did not restart (a new token) and reports a
+  failure to Helm. Whichever comes second finds the token and changes nothing.
 - The sensor reads the token from the Secret, enrolls on first start and
-  ignores it once its identity is in the state volume. Until the Job ran, the
-  sensor's start is refused and the pod restarts.
+  ignores it once its identity is in the state volume.
 
 A token that expired before the sensor enrolled: delete the Secret, run
 `helm upgrade` (a new token is generated and registered) and restart the
@@ -73,59 +78,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
-        - name: sensor-enrollment
-          image: {{ include "openctem.image" (dict "image" .Values.api.image "root" . "defaultTag" .Chart.AppVersion) | quote }}
-          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
-          {{- with .Values.api.securityContext }}
-          securityContext:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-          command: ["/app/bootstrap-admin"]
-          args:
-            - "sensor-token"
-            - "-from-env"
-            - "SENSOR_INSTANCE_ENROLLMENT_TOKEN"
-            - {{ printf "-name=%s" ($sensor.name | default (include "openctem.sensorFullname" .)) | replace "$" "$$" | quote }}
-            - {{ printf "-reason=bundled sensor of the Helm release %s" .Release.Name | quote }}
-            {{- if include "openctem.feedRelayNewInstall" . }}
-            # New install: feeds are relayed by this sensor. Ignored when the
-            # feed delivery setting already exists (an upgrade stays direct).
-            - "-feed-relay"
-            {{- end }}
-          env:
-            {{- include "openctem.bootstrapDbEnv" . | nindent 12 }}
-            # The token is stored as the keyed hash the API checks: the API's
-            # encryption key (and SENSOR_KEY_PEPPER when api.extraEnv sets it).
-            - name: APP_ENCRYPTION_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "openctem.apiEncryptionSecretName" . }}
-                  key: {{ include "openctem.apiEncryptionSecretKey" . }}
-            - name: SENSOR_INSTANCE_ENROLLMENT_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $secretName }}
-                  key: {{ $secretKey }}
-            {{- if .Values.api.extraEnv }}
-            {{- include "openctem.apiExtraEnv" . | nindent 12 }}
-            {{- end }}
-          {{- if .Values.api.extraEnvFrom }}
-          envFrom:
-            {{- toYaml .Values.api.extraEnvFrom | nindent 12 }}
-          {{- end }}
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              cpu: 250m
-              memory: 128Mi
-          volumeMounts:
-            - name: tmp
-              mountPath: /tmp
-            {{- with include "openctem.dbCaVolumeMount" . }}
-            {{- . | trim | nindent 12 }}
-            {{- end }}
+        {{- include "openctem.sensorEnrollmentContainer" . | nindent 8 }}
       volumes:
         - name: tmp
           emptyDir: {}

@@ -32,8 +32,8 @@ expect() { # name want args...
   if [[ "$got" == "$want" ]]; then pass "$name"; else fail "$name: got $got, want $want"; fi
 }
 
-expect "default: 512Mi, at most 768Mi" \
-  '{"limits":{"cpu":"750m","memory":"768Mi"},"requests":{"cpu":"500m","memory":"512Mi"}}'
+expect "default: 1Gi, at most 1536Mi" \
+  '{"limits":{"cpu":"750m","memory":"1536Mi"},"requests":{"cpu":"500m","memory":"1024Mi"}}'
 expect "a user's own resources are used as they are" \
   '{"limits":{"memory":"2Gi"},"requests":{"memory":"1Gi"}}' \
   --set postgresql.primary.resources.requests.memory=1Gi --set postgresql.primary.resources.limits.memory=2Gi

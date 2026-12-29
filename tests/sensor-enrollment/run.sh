@@ -71,6 +71,30 @@ else
   pass "instance: the Deployment holds no token value"
 fi
 
+# The API pod registers the token before the API answers, with the Job's own
+# arguments: whichever runs first is the one that counts.
+container() { # container <kind> <containers|initContainers>: the enrollment container as JSON
+  python3 -c '
+import json, sys, yaml
+for d in yaml.safe_load_all(sys.stdin):
+    if d and d["kind"] == sys.argv[1]:
+        for c in d["spec"]["template"]["spec"].get(sys.argv[2]) or []:
+            if c["name"] == "sensor-enrollment":
+                print(json.dumps(c, sort_keys=True))' "$@"
+}
+extra=(--set api.extraEnv[0].name=SENSOR_KEY_PEPPER --set api.extraEnv[0].value=p)
+job="$(render "${inst[@]}" "${extra[@]}" -s templates/sensor-enrollment.yaml | container Job containers)"
+api="$(render "${inst[@]}" "${extra[@]}" -s templates/api-deployment.yaml | container Deployment initContainers)"
+if [[ -n "$job" && "$job" == "$api" ]]; then
+  pass "instance: the API pod registers the token before the API starts, as the Job does"
+else
+  fail "instance: API init container and Job differ: '$api' / '$job'"
+fi
+reject "pairing: no init container in the API pod" "initContainers" "$(render -s templates/api-deployment.yaml)"
+both="$(render "${inst[@]}" --set api.signer.key.existingSecret=signer-key -s templates/api-deployment.yaml)"
+expect "instance with an own signer key: key installer" "name: signer-key-install" "$both"
+expect "instance with an own signer key: token registration" "name: sensor-enrollment" "$both"
+
 # 3. An existing Secret: nothing secret rendered, its name and key used.
 out="$(render "${inst[@]}" --set sensor.instanceEnrollment.existingSecret=my-tok \
   --set sensor.instanceEnrollment.existingSecretKey=value)"

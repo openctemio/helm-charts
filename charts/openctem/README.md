@@ -989,8 +989,10 @@ API stores only its keyed hash, valid one hour, and the first sensor that
 presents it spends it. The sensor reads the token from the Secret, mounted
 read-only as a file (`SENSOR_INSTANCE_ENROLLMENT_TOKEN_FILE`, never the
 environment), pairs with its own key on first start, and ignores the token
-once its identity is in the data volume. Until the Job has run, the sensor's
-start is refused and the pod restarts.
+once its identity is in the data volume. The API pod registers the token too, in
+an init container before the API answers: a sensor whose token is refused waits
+15 minutes before it tries again. On a first install that init container fails
+and restarts until the migrations are done.
 
 A shared sensor runs jobs of many organizations on the platform's own
 cluster, so it runs in **shared mode** (`SENSOR_SHARED_MODE=1`, which the
@@ -1184,6 +1186,23 @@ first.
 **After the upgrade nobody can use AI**, owners included, until an owner or
 administrator chooses who can under **Settings > AI > Who can use AI**. The
 built-in Member role can no longer set the business unit of an asset group.
+
+The bundled sensor as a shared sensor (`sensor.enrollment=instance`) could present
+its enrollment token before the platform knew it, and then waited 15 minutes. The
+API pod now registers the token before the API answers. A sensor that is already
+enrolled is not affected.
+
+The bundled PostgreSQL (`postgresql.enabled=true`, evaluation only) could still be
+killed for lack of memory during an install. It now gets 1Gi and at most 1536Mi
+(`postgresql.primary.resourcesPreset: medium`) instead of 512Mi and at most 768Mi,
+and the upgrade restarts it once. The node needs 1Gi of memory and half a CPU free
+for it. When it has less, the database pod stays `Pending`: set
+`postgresql.primary.resourcesPreset: small` to keep the old size. If you set
+`postgresql.primary.resources` or `postgresql.primary.resourcesPreset`, your values
+stay. The migrations run before the upgrade changes the database, so give it the
+memory first: run `helm upgrade` with your current chart version, your values and
+`--set postgresql.primary.resourcesPreset=medium`, and wait until the database is
+ready. An external database is not affected.
 
 1. **Back up the database.**
 2. **Stop the API.** The migrations run in the pre-upgrade Job, while the old API
@@ -2532,7 +2551,7 @@ description from its `# --` comment (generated with
 | `postgresql.auth.username` | string | `"openctem"` |  |
 | `postgresql.enabled` | bool | `true` | Deploy bundled Bitnami PostgreSQL subchart. DEV/EVAL ONLY — see note above. |
 | `postgresql.image` | object | `{"repository":"bitnamilegacy/postgresql","tag":"17.6.0-debian-12-r4"}` | Pinned: the subchart's own default is the floating `latest` tag, which moved to PostgreSQL 18. OpenCTEM is tested on PostgreSQL 17 (the version the Compose stack runs). bitnamilegacy images get no more updates: one more reason to keep the bundled database to evaluation. |
-| `postgresql.primary.resourcesPreset` | string | `"small"` | Size of the bundled database: `nano`, `micro`, `small` (512Mi requested, 768Mi at most), `medium`, `large`, ... or `none`. The subchart's own default, `nano`, stops at 192Mi, and PostgreSQL was killed for it during an install. For your own numbers set `postgresql.primary.resources`; it wins over this. |
+| `postgresql.primary.resourcesPreset` | string | `"medium"` | Size of the bundled database: `nano`, `micro`, `small` (512Mi requested, 768Mi at most), `medium` (1Gi requested, 1536Mi at most), `large`, ... or `none`. An install can reach the limit of `small`. The subchart's own default, `nano`, stops at 192Mi, and PostgreSQL was killed for it during an install. For your own numbers set `postgresql.primary.resources`; it wins over this. |
 | `redis.architecture` | string | `"standalone"` |  |
 | `redis.auth.enabled` | bool | `true` |  |
 | `redis.auth.existingSecret` | string | `""` |  |

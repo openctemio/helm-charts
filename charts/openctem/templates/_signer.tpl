@@ -194,24 +194,23 @@ seccompProfile:
 {{/* The init container that installs a key from a Secret (key.existingSecret). */}}
 {{- define "openctem.signerInitContainers" -}}
 {{- if not (include "openctem.signerGenerateKey" .) }}
-initContainers:
-  - name: signer-key-install
-    image: "{{ .Values.api.signer.keyInstaller.image.repository }}:{{ .Values.api.signer.keyInstaller.image.tag }}"
-    imagePullPolicy: {{ .Values.api.signer.keyInstaller.image.pullPolicy }}
-    command: ["/bin/sh", "-c"]
-    args:
-      - cp /key-source/signer.pem /keys/signer.pem && chmod 0400 /keys/signer.pem
-    securityContext:
-      {{- include "openctem.signerSecurityContext" . | nindent 6 }}
-    resources:
-      limits:
-        memory: 16Mi
-    volumeMounts:
-      - name: signer-key-source
-        mountPath: /key-source
-        readOnly: true
-      - name: signer-keys
-        mountPath: /keys
+- name: signer-key-install
+  image: "{{ .Values.api.signer.keyInstaller.image.repository }}:{{ .Values.api.signer.keyInstaller.image.tag }}"
+  imagePullPolicy: {{ .Values.api.signer.keyInstaller.image.pullPolicy }}
+  command: ["/bin/sh", "-c"]
+  args:
+    - cp /key-source/signer.pem /keys/signer.pem && chmod 0400 /keys/signer.pem
+  securityContext:
+    {{- include "openctem.signerSecurityContext" . | nindent 4 }}
+  resources:
+    limits:
+      memory: 16Mi
+  volumeMounts:
+    - name: signer-key-source
+      mountPath: /key-source
+      readOnly: true
+    - name: signer-keys
+      mountPath: /keys
 {{- end }}
 {{- end -}}
 

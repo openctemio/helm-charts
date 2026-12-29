@@ -56,7 +56,8 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.52.0 | v0.36.3 | same |
 | 0.53.0 | v0.36.4 | same |
 | 0.53.1 | v0.36.5 | same |
-| 0.54.0 and later | v0.37.0 | same |
+| 0.54.0 | v0.37.0 | same |
+| 0.55.0 and later | v0.38.1 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1170,6 +1171,46 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.55.0 (OpenCTEM v0.38.1)
+
+Chart 0.55.0 moves `appVersion` from v0.37.0 to v0.38.1 and brings everything of
+v0.38.0. The bundled sensor (v0.45.0) and Tenable.sc connector (v0.4.0) are
+unchanged, and no new value, secret or volume is needed. Read the upgrade notes
+of [v0.38.0](https://docs.openctem.io/operations/upgrade/#from-v0370-to-v0380)
+and [v0.38.1](https://docs.openctem.io/operations/upgrade/#from-v0380-to-v0381)
+first.
+
+**After the upgrade nobody can use AI**, owners included, until an owner or
+administrator chooses who can under **Settings > AI > Who can use AI**. The
+built-in Member role can no longer set the business unit of an asset group.
+
+1. **Back up the database.**
+2. **Stop the API.** The migrations run in the pre-upgrade Job, while the old API
+   pod would still be working. The site does not answer until the upgrade is
+   done. With the release `openctem` in the namespace `openctem`:
+
+   ```bash
+   kubectl -n openctem scale deploy --replicas=0 \
+     -l app.kubernetes.io/instance=openctem,app.kubernetes.io/component=api
+   ```
+
+   `helm upgrade` starts it again. End long database sessions of other tools too.
+3. **Upgrade with a long timeout**, because Helm stops waiting after 5 minutes by
+   default: `helm upgrade ... --timeout 35m`. A migration waits up to 16 minutes
+   for a table that is in use, so `api.migrations.activeDeadlineSeconds` is now
+   1800 instead of 600. If your values set it lower, raise it; with millions of
+   findings set it, and the timeout, higher still.
+
+Do not delete the migration Job or its pod while it runs. If the Job fails, the
+API stays stopped: read the log of the Job. When it says that a table was in use,
+nothing was changed; run the same `helm upgrade` again. When it says "marked
+dirty", do not start the old version: follow "If the upgrade was cut off" in the
+[v0.38.0 release notes](https://github.com/openctemio/openctem/releases/tag/v0.38.0).
+
+To go back, stop all open work of AI agents, restore the database backup and
+install chart 0.54.0: a `helm rollback` alone leaves the newer database schema in
+place.
 
 ## Upgrading to 0.54.0 (OpenCTEM v0.37.0)
 
@@ -2301,10 +2342,10 @@ description from its `# --` comment (generated with
 | `api.ingress.hosts[0].paths[0].pathType` | string | `"ImplementationSpecific"` |  |
 | `api.ingress.tls` | list | `[]` |  |
 | `api.livenessProbe` | object | `{"httpGet":{"path":"/health","port":"http"}}` | /health answers while the process runs; /ready also checks PostgreSQL and Redis (503 while either is unreachable), so a pod that lost its datastores leaves the Service without being restarted. |
-| `api.migrations.activeDeadlineSeconds` | int | `600` | Hard timeout for the migration Job in seconds. |
+| `api.migrations.activeDeadlineSeconds` | int | `1800` | Hard timeout for the migration Job in seconds, all its retries together. Kubernetes stops a migration that is still running then, so keep it longer than the 16 minutes a migration waits for a table that is in use, and give `helm upgrade` a longer `--timeout` than this. |
 | `api.migrations.affinity` | object | `{}` |  |
 | `api.migrations.backoffLimit` | int | `6` | Job backoffLimit (retries before Job is marked failed). The Job is a post-install hook and starts while the bundled PostgreSQL is still starting on a first install; each failed attempt waits twice as long as the one before, so 6 retries outlast a slow image pull. |
-| `api.migrations.downMigration` | object | `{"activeDeadlineSeconds":600,"backoffLimit":0,"enabled":false,"steps":1}` | Manual, gated DOWN-migration Job for controlled rollbacks. DISABLED by default. `helm rollback` does NOT down-migrate — it only reverts the Kubernetes manifests, leaving the DB at the NEWER schema. If the older app version is not forward-compatible with that schema you must revert the schema yourself. Enabling this renders a one-shot Job that runs `migrate ... down <steps>`. Run it deliberately (never as an automatic hook), confirm the target step count, and take a DB backup first. |
+| `api.migrations.downMigration` | object | `{"activeDeadlineSeconds":1800,"backoffLimit":0,"enabled":false,"steps":1}` | Manual, gated DOWN-migration Job for controlled rollbacks. DISABLED by default. `helm rollback` does NOT down-migrate — it only reverts the Kubernetes manifests, leaving the DB at the NEWER schema. If the older app version is not forward-compatible with that schema you must revert the schema yourself. Enabling this renders a one-shot Job that runs `migrate ... down <steps>`. Run it deliberately (never as an automatic hook), confirm the target step count, and take a DB backup first. |
 | `api.migrations.downMigration.steps` | int | `1` | Number of migrations to revert (passed to `migrate ... down N`). |
 | `api.migrations.enabled` | bool | `true` | Enable the database migrations Job. |
 | `api.migrations.extraArgs` | list | `[]` | Extra args appended BEFORE the "up" subcommand. |

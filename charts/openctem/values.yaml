@@ -543,8 +543,11 @@ api:
     # starting on a first install; each failed attempt waits twice as long as
     # the one before, so 6 retries outlast a slow image pull.
     backoffLimit: 6
-    # -- Hard timeout for the migration Job in seconds.
-    activeDeadlineSeconds: 600
+    # -- Hard timeout for the migration Job in seconds, all its retries
+    # together. Kubernetes stops a migration that is still running then, so
+    # keep it longer than the 16 minutes a migration waits for a table that is
+    # in use, and give `helm upgrade` a longer `--timeout` than this.
+    activeDeadlineSeconds: 1800
 
     # -- Override the Postgres sslmode used in the connection URL.
     # Blank = "disable" when postgresql.enabled, otherwise "require".
@@ -589,7 +592,7 @@ api:
       # -- Number of migrations to revert (passed to `migrate ... down N`).
       steps: 1
       backoffLimit: 0
-      activeDeadlineSeconds: 600
+      activeDeadlineSeconds: 1800
 
 ui:
   # -- Replica count. Default 1 for dev/eval. PRODUCTION should run >= 2 for HA

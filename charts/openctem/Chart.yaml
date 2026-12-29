@@ -29,6 +29,14 @@ annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
     - kind: changed
+      description: "appVersion v0.38.1: the API, web, console, migrations and gateway images move up, with everything of v0.38.0. Stop the API before the upgrade, back up the database first and read the upgrade notes of v0.38.0 and v0.38.1"
+    - kind: changed
+      description: "api.migrations.activeDeadlineSeconds is 1800 instead of 600: the migrations of v0.38.0 can wait up to 16 minutes for a table that is in use, and the Job must not be stopped meanwhile. Run helm upgrade with --timeout 35m"
+    - kind: fixed
+      description: "A bundled shared sensor (sensor.enrollment=instance) could present its enrollment token before the platform knew it and then wait 15 minutes. The API pod now registers the token before the API answers"
+    - kind: fixed
+      description: "The bundled evaluation PostgreSQL could be killed for lack of memory during an install: it now requests 1Gi and may use 1536Mi (postgresql.primary.resourcesPreset medium). The upgrade restarts it once"
+    - kind: changed
       description: "appVersion v0.37.0: the API, web, console, migrations and gateway images move up. Its migrations run in the existing pre-upgrade Job; back up the database first and read the upgrade notes of v0.37.0"
     - kind: changed
       description: "appVersion v0.36.5: the API, web, console, migrations and gateway images move up. It has no new migration; it brings back the start button of new AI work"
@@ -84,13 +92,13 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.54.0
+version: 0.55.0
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to
 # follow Semantic Versioning. They should reflect the version the application is using.
 # It is recommended to use it with quotes.
-appVersion: "v0.37.0"
+appVersion: "v0.38.1"
 
 # NOTE: the bundled Bitnami Postgres/Redis subcharts below are for DEV / EVAL
 # ONLY. Production must use external managed datastores (postgresql.enabled=false,

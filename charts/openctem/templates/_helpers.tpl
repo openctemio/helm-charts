@@ -1347,3 +1347,65 @@ configuration never reaches the cluster:
 {{- end -}}
 {{- end -}}
 {{- end }}
+
+{{/*
+Registers the bundled sensor's instance enrollment token (sensor.enrollment=
+instance): the container of the enrollment Job and an init container of the API
+pod. Both must pass the same arguments: only the first one registers.
+*/}}
+{{- define "openctem.sensorEnrollmentContainer" -}}
+{{- $sensor := include "openctem.sensor" . | fromYaml -}}
+- name: sensor-enrollment
+  image: {{ include "openctem.image" (dict "image" .Values.api.image "root" . "defaultTag" .Chart.AppVersion) | quote }}
+  imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+  {{- with .Values.api.securityContext }}
+  securityContext:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  command: ["/app/bootstrap-admin"]
+  args:
+    - "sensor-token"
+    - "-from-env"
+    - "SENSOR_INSTANCE_ENROLLMENT_TOKEN"
+    - {{ printf "-name=%s" ($sensor.name | default (include "openctem.sensorFullname" .)) | replace "$" "$$" | quote }}
+    - {{ printf "-reason=bundled sensor of the Helm release %s" .Release.Name | quote }}
+    {{- if include "openctem.feedRelayNewInstall" . }}
+    # New install: feeds are relayed by this sensor. Ignored when the
+    # feed delivery setting already exists (an upgrade stays direct).
+    - "-feed-relay"
+    {{- end }}
+  env:
+    {{- include "openctem.bootstrapDbEnv" . | nindent 4 }}
+    # The token is stored as the keyed hash the API checks: the API's
+    # encryption key (and SENSOR_KEY_PEPPER when api.extraEnv sets it).
+    - name: APP_ENCRYPTION_KEY
+      valueFrom:
+        secretKeyRef:
+          name: {{ include "openctem.apiEncryptionSecretName" . }}
+          key: {{ include "openctem.apiEncryptionSecretKey" . }}
+    - name: SENSOR_INSTANCE_ENROLLMENT_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: {{ include "openctem.sensorEnrollmentSecretName" (dict "context" . "sensor" $sensor) }}
+          key: {{ include "openctem.sensorEnrollmentSecretKey" (dict "sensor" $sensor) }}
+    {{- if .Values.api.extraEnv }}
+    {{- include "openctem.apiExtraEnv" . | nindent 4 }}
+    {{- end }}
+  {{- if .Values.api.extraEnvFrom }}
+  envFrom:
+    {{- toYaml .Values.api.extraEnvFrom | nindent 4 }}
+  {{- end }}
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+  volumeMounts:
+    - name: tmp
+      mountPath: /tmp
+    {{- with include "openctem.dbCaVolumeMount" . }}
+    {{- . | trim | nindent 4 }}
+    {{- end }}
+{{- end }}

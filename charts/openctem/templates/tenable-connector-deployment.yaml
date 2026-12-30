@@ -78,6 +78,39 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      initContainers:
+        # Until the platform knows the enrollment token, but not for ever
+        # (tenable-connector-registration.yaml). An enrolled connector does not
+        # wait.
+        - name: wait-for-registration
+          image: {{ $tc.registrationWait.image | quote }}
+          imagePullPolicy: {{ $tc.image.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              left={{ int $tc.registrationWait.seconds }}
+              while [ ! -e /registered/done ] && [ ! -s /var/lib/openctem/state/identity/identity.json ]; do
+                if [ "$left" -le 0 ]; then
+                  echo "The enrollment token is not registered yet. The connector starts anyway."
+                  exit 0
+                fi
+                sleep 2
+                left=$((left - 2))
+              done
+          {{- with $tc.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          resources:
+            limits: {cpu: 50m, memory: 32Mi}
+            requests: {cpu: 5m, memory: 8Mi}
+          volumeMounts:
+            - name: registered
+              mountPath: /registered
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/openctem
+              readOnly: true
       containers:
         - name: connector
           {{- with $tc.securityContext }}
@@ -126,9 +159,6 @@ spec:
             - name: enrollment-token
               mountPath: /var/run/secrets/openctem/enrollment
               readOnly: true
-            - name: registered
-              mountPath: /var/run/openctem/registered
-              readOnly: true
             {{- if or $pinValues $pinSigner }}
             - name: job-signing
               mountPath: /etc/openctem/job-signing
@@ -158,12 +188,12 @@ spec:
             items:
               - key: {{ include "openctem.tenableConnectorSecretKey" . }}
                 path: token
-        # Exists once the registration Job ran: holds the start back until the
-        # platform knows the token (tenable-connector-registration.yaml).
+        # Created after the registration Job ran.
         - name: registered
           configMap:
             name: {{ include "openctem.tenableConnectorFullname" . }}-registered
             defaultMode: 0444
+            optional: true
         {{- if $pinValues }}
         - name: job-signing
           configMap:

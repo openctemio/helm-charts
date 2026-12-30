@@ -1156,10 +1156,14 @@ What the chart renders:
   the migrations) running `bootstrap-admin connector-token -if-missing
   -optional -from-env`. On an upgrade the token is registered before the
   connector Deployment is updated; every release revision restarts the
-  connector, which enrolls right after. On a first install the connector's pod
-  stays in `ContainerCreating` until the Job is done (it mounts the ConfigMap
+  connector, which enrolls right after. On a first install the
+  connector's pod stays in `Init` until the Job is done, 3 minutes at most
+  (`tenableConnector.registrationWait.seconds`). It looks for the ConfigMap
   `<release>-openctem-tenable-connector-registered`, which the chart creates
-  after the Job and `helm uninstall` leaves behind).
+  after the Job and `helm uninstall` leaves behind. When the Job runs later, as
+  always with `helm install --wait`, the platform refuses the token and the
+  connector tries again after 15 minutes. To enroll at once, restart it after the
+  install: `kubectl -n openctem rollout restart deploy/<release>-openctem-tenable-connector`.
 - A Deployment: one replica, Recreate, non-root (65532), read-only root file
   system, all capabilities dropped, default seccomp, no service account token,
   no database or API secret in its environment. Its identity and outbox live on
@@ -1181,9 +1185,10 @@ platform through its gateway or ingress, and the job-signing pin is
 
 OpenCTEM stays v0.38.1. With `tenableConnector.enabled=true` at a first install,
 the connector could present its enrollment token before the platform knew it, and
-then waited 15 minutes. Its pod now starts after the token is registered. A
-connector that is already enrolled restarts once, as with every upgrade, and
-keeps its identity. Coming from chart 0.54.0 or older, read the section below too.
+then waited 15 minutes. Its pod now waits for the registration, 3 minutes at most.
+A connector that is already enrolled restarts once, as with every upgrade, and
+keeps its identity. In an air-gapped cluster mirror one more image, busybox, and
+set `tenableConnector.registrationWait.image`. Coming from chart 0.54.0 or older, read the section below too.
 
 To go back to chart 0.55.0, `helm rollback` is enough: the database schema is the
 same.
@@ -1782,6 +1787,7 @@ their own keys:
 | `helm test` Pod (busybox) | `tests.image.repository` / `.tag` |
 | Backup CronJob (rclone, postgres) | `backup.rclone.image.repository` / `.tag`, `backup.dump.image.repository` / `.tag` |
 | Sensor seccomp installer (busybox) | `sensor.sandbox.installerImage` (full reference) |
+| Tenable.sc connector start (busybox) | `tenableConnector.registrationWait.image` (full reference) |
 | Signer key installer (busybox) | `api.signer.keyInstaller.image.repository` / `.tag` |
 | Signer public key exporter (curl) | `sensor.jobSigning.exporter.image` (full reference) |
 | Bundled PostgreSQL / Redis (evaluation only) | `postgresql.image.repository`, `redis.image.repository`. The Bitnami subcharts also read `global.imageRegistry`: with it set they pull `<registry>/bitnamilegacy/postgresql` and `<registry>/bitnamilegacy/redis`. Production uses an external database and `postgresql.enabled=false`, `redis.enabled=false`. |
@@ -2702,6 +2708,8 @@ description from its `# --` comment (generated with
 | `tenableConnector.podSecurityContext.runAsNonRoot` | bool | `true` |  |
 | `tenableConnector.podSecurityContext.runAsUser` | int | `65532` |  |
 | `tenableConnector.podSecurityContext.seccompProfile.type` | string | `"RuntimeDefault"` |  |
+| `tenableConnector.registrationWait.image` | string | see `values.yaml` | Image that waits (full reference): it needs sh and sleep. |
+| `tenableConnector.registrationWait.seconds` | int | `180` | On a first install the connector waits up to this many seconds until its enrollment token is registered. Presented earlier, the token is refused and the connector tries again after 15 minutes. Keep it below the timeout of `helm install --wait`. 0: no wait. |
 | `tenableConnector.resources.limits.cpu` | string | `"500m"` |  |
 | `tenableConnector.resources.limits.memory` | string | `"256Mi"` |  |
 | `tenableConnector.resources.requests.cpu` | string | `"50m"` |  |

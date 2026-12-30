@@ -13,12 +13,16 @@ organization first, then `helm upgrade --set tenableConnector.enabled=true`
 
 The connector must not start first: the platform refuses a token it does not
 know, and the connector then waits 15 minutes before it tries again. So the Job
-is followed by an empty ConfigMap (weight 7) that the connector's pod mounts:
-the kubelet starts the container only once it exists. No API pod init container
-as for the shared sensor: this token needs the organization, which the bootstrap
-Job creates while the API is already up. Without an organization the ConfigMap
-is created too; the next `helm upgrade` registers the token and restarts the
-connector, which then tries at once.
+is followed by an empty ConfigMap (weight 7), and an init container of the
+connector waits for it, tenableConnector.registrationWait.seconds at most. The
+wait has an end on purpose: `helm install --wait` (and --atomic) and GitOps
+tools run post-install hooks only once every pod is ready, so a pod that waited
+for a hook without end would never let them run. After it the connector starts
+as if there was no wait.
+No API pod init container as for the shared sensor: this token needs the
+organization, which the bootstrap Job creates while the API is already up.
+Without an organization the ConfigMap is created too; the next `helm upgrade`
+registers the token and restarts the connector, which then tries at once.
 */ -}}
 {{- if .Values.tenableConnector.enabled }}
 {{- $secretName := include "openctem.tenableConnectorSecretName" . -}}
@@ -124,4 +128,6 @@ metadata:
     "helm.sh/hook": post-install,pre-upgrade
     "helm.sh/hook-weight": "7"
     "helm.sh/hook-delete-policy": before-hook-creation
+data:
+  done: "1"
 {{- end }}

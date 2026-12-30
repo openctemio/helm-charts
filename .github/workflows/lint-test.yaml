@@ -294,12 +294,17 @@ jobs:
       - name: Install smoke test
         run: tests/kind/run.sh
 
+      - name: Install with --wait (migrations not a hook)
+        run: tests/kind/wait-install.sh
+
       - name: Diagnostics
         if: failure()
         run: |
           kubectl get pods -A -o wide
           kubectl -n openctem-smoke describe pods
           tests/kind/logs.sh openctem-smoke smoke
+          kubectl -n openctem-wait describe pods || true
+          tests/kind/logs.sh openctem-wait waited || true
 
   kind-shared-sensor:
     # The bundled sensor as a shared sensor of the instance

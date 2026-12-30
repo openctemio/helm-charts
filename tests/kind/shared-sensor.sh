@@ -71,7 +71,9 @@ install=(upgrade --install "$rel" "$chart" -n "$ns" -f "$policy"
   --set sensor.enabled=true --set sensor.allowInsecureHTTP=true
   --set sensor.enrollment=instance
   --set sensor.sandbox.network=required
-  --set sensor.content.persistence.size=1Gi)
+  --set sensor.content.persistence.size=1Gi
+  # Never reaches this address: only its start order is checked.
+  --set tenableConnector.enabled=true --set tenableConnector.apiUrl=https://openctem.example.com)
 if ! docker manifest inspect "ghcr.io/openctemio/openctem-console:$app" >/dev/null 2>&1; then
   install+=(--set console.enabled=false)
 fi
@@ -169,6 +171,21 @@ if kubectl -n "$ns" logs "deploy/$rel-openctem-api" -c signer-pub-exporter 2>/de
   pass "exporter logged the publication"
 else
   fail "exporter logged the publication"
+fi
+
+# 2d. The Tenable.sc connector starts after its token was registered.
+connector="$(kubectl -n "$ns" get pod -l app.kubernetes.io/component=tenable-connector -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
+if [[ -n "$connector" ]] && kubectl -n "$ns" wait --for=condition=Ready "pod/$connector" --timeout=300s >/dev/null; then
+  # The Job is deleted once it succeeded; its event stays.
+  registered="$(kubectl -n "$ns" get events --field-selector "involvedObject.kind=Job,involvedObject.name=$rel-openctem-api-tenable-connector-registration,reason=Completed" -o jsonpath='{.items[-1:].lastTimestamp}' 2>/dev/null || true)"
+  started="$(kubectl -n "$ns" get pod "$connector" -o jsonpath='{.status.containerStatuses[0].state.running.startedAt}')"
+  if [[ -n "$registered" && ! "$started" < "$registered" ]]; then
+    pass "the connector started after its token was registered (registered $registered, started $started)"
+  else
+    fail "the connector started after its token was registered (registered '$registered', started $started)"
+  fi
+else
+  fail "the Tenable.sc connector starts (pod '$connector')"
 fi
 
 # 3. The sensor NetworkPolicy, probe (sensor labels) against control.

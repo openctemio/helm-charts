@@ -42,6 +42,26 @@ for a in '- "connector-token"' '- "-if-missing"' '- "-optional"' '- "-from-env"'
 done
 expect "Job: API encryption key" "name: APP_ENCRYPTION_KEY" "$job"
 expect "Job: database env" "name: DB_HOST" "$job"
+# The connector's container starts only after the registration: its pod mounts,
+# and does not mark optional, a ConfigMap that Helm creates after the Job.
+if render "${on[@]}" | python3 -c '
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(sys.stdin) if d]
+get = lambda kind, end: next((d for d in docs if d["kind"] == kind and d["metadata"]["name"].endswith(end)), None)
+job, mark, dep = get("Job", "tenable-connector-registration"), get("ConfigMap", "-registered"), get("Deployment", "tenable-connector")
+if not mark:
+    sys.exit("no ConfigMap after the Job")
+j, m = job["metadata"]["annotations"], mark["metadata"]["annotations"]
+spec = dep["spec"]["template"]["spec"]
+vol = next(v for v in spec["volumes"] if (v.get("configMap") or {}).get("name") == mark["metadata"]["name"])
+ok = (m["helm.sh/hook"] == j["helm.sh/hook"] and int(m["helm.sh/hook-weight"]) > int(j["helm.sh/hook-weight"])
+      and "hook-succeeded" not in m["helm.sh/hook-delete-policy"] and not vol["configMap"].get("optional")
+      and any(v["name"] == vol["name"] for v in spec["containers"][0]["volumeMounts"]))
+sys.exit(0 if ok else "the pod does not wait for the Job")'; then
+  pass "Deployment: waits for the registration Job"
+else
+  fail "Deployment: waits for the registration Job"
+fi
 expect "Deployment" "kind: Deployment" "$out"
 expect "NetworkPolicy" "kind: NetworkPolicy" "$out"
 expect "claim" "kind: PersistentVolumeClaim" "$out"

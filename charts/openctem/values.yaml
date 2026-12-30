@@ -2041,6 +2041,14 @@ tenableConnector:
   existingSecret: ""
   # -- Key in that Secret.
   existingSecretKey: token
+  registrationWait:
+    # -- On a first install the connector waits up to this many seconds until
+    #    its enrollment token is registered. Presented earlier, the token is
+    #    refused and the connector tries again after 15 minutes. Keep it below
+    #    the timeout of `helm install --wait`. 0: no wait.
+    seconds: 180
+    # -- Image that waits (full reference): it needs sh and sleep.
+    image: "docker.io/library/busybox:1.37.0@sha256:bdf57e528e45e4433820e045b29b4597825a1c9e38353532d90a01445013f82e"
   # -- The job-signing pin, as sensor.jobSigning (empty: sensor.jobSigning,
   #    else the chart signer's own key when sensor.enabled). Required with
   #    api.appEnv=production.

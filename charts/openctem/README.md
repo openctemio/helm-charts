@@ -57,7 +57,7 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.53.0 | v0.36.4 | same |
 | 0.53.1 | v0.36.5 | same |
 | 0.54.0 | v0.37.0 | same |
-| 0.55.0 and later | v0.38.1 | same |
+| 0.55.0 and 0.55.1 | v0.38.1 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1156,7 +1156,14 @@ What the chart renders:
   the migrations) running `bootstrap-admin connector-token -if-missing
   -optional -from-env`. On an upgrade the token is registered before the
   connector Deployment is updated; every release revision restarts the
-  connector, which enrolls right after.
+  connector, which enrolls right after. On a first install the
+  connector's pod stays in `Init` until the Job is done, 3 minutes at most
+  (`tenableConnector.registrationWait.seconds`). It looks for the ConfigMap
+  `<release>-openctem-tenable-connector-registered`, which the chart creates
+  after the Job and `helm uninstall` leaves behind. When the Job runs later, as
+  always with `helm install --wait`, the platform refuses the token and the
+  connector tries again after 15 minutes. To enroll at once, restart it after the
+  install: `kubectl -n openctem rollout restart deploy/<release>-openctem-tenable-connector`.
 - A Deployment: one replica, Recreate, non-root (65532), read-only root file
   system, all capabilities dropped, default seccomp, no service account token,
   no database or API secret in its environment. Its identity and outbox live on
@@ -1173,6 +1180,18 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.55.1 (start order of the Tenable.sc connector)
+
+OpenCTEM stays v0.38.1. With `tenableConnector.enabled=true` at a first install,
+the connector could present its enrollment token before the platform knew it, and
+then waited 15 minutes. Its pod now waits for the registration, 3 minutes at most.
+A connector that is already enrolled restarts once, as with every upgrade, and
+keeps its identity. In an air-gapped cluster mirror one more image, busybox, and
+set `tenableConnector.registrationWait.image`. Coming from chart 0.54.0 or older, read the section below too.
+
+To go back to chart 0.55.0, `helm rollback` is enough: the database schema is the
+same.
 
 ## Upgrading to 0.55.0 (OpenCTEM v0.38.1)
 
@@ -1768,6 +1787,7 @@ their own keys:
 | `helm test` Pod (busybox) | `tests.image.repository` / `.tag` |
 | Backup CronJob (rclone, postgres) | `backup.rclone.image.repository` / `.tag`, `backup.dump.image.repository` / `.tag` |
 | Sensor seccomp installer (busybox) | `sensor.sandbox.installerImage` (full reference) |
+| Tenable.sc connector start (busybox) | `tenableConnector.registrationWait.image` (full reference) |
 | Signer key installer (busybox) | `api.signer.keyInstaller.image.repository` / `.tag` |
 | Signer public key exporter (curl) | `sensor.jobSigning.exporter.image` (full reference) |
 | Bundled PostgreSQL / Redis (evaluation only) | `postgresql.image.repository`, `redis.image.repository`. The Bitnami subcharts also read `global.imageRegistry`: with it set they pull `<registry>/bitnamilegacy/postgresql` and `<registry>/bitnamilegacy/redis`. Production uses an external database and `postgresql.enabled=false`, `redis.enabled=false`. |
@@ -2688,6 +2708,8 @@ description from its `# --` comment (generated with
 | `tenableConnector.podSecurityContext.runAsNonRoot` | bool | `true` |  |
 | `tenableConnector.podSecurityContext.runAsUser` | int | `65532` |  |
 | `tenableConnector.podSecurityContext.seccompProfile.type` | string | `"RuntimeDefault"` |  |
+| `tenableConnector.registrationWait.image` | string | see `values.yaml` | Image that waits (full reference): it needs sh and sleep. |
+| `tenableConnector.registrationWait.seconds` | int | `180` | On a first install the connector waits up to this many seconds until its enrollment token is registered. Presented earlier, the token is refused and the connector tries again after 15 minutes. Keep it below the timeout of `helm install --wait`. 0: no wait. |
 | `tenableConnector.resources.limits.cpu` | string | `"500m"` |  |
 | `tenableConnector.resources.limits.memory` | string | `"256Mi"` |  |
 | `tenableConnector.resources.requests.cpu` | string | `"50m"` |  |

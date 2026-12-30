@@ -4,6 +4,7 @@
 # hardened Deployment and the NetworkPolicy; the Deployment holds no database
 # or API secret; the policy never lists a datastore.
 # Usage: tests/tenable-connector/run.sh  (needs helm; dependencies built)
+# shellcheck disable=SC2015 # pass() never fails, so "a && pass || fail" is if/else here
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -42,6 +43,51 @@ for a in '- "connector-token"' '- "-if-missing"' '- "-optional"' '- "-from-env"'
 done
 expect "Job: API encryption key" "name: APP_ENCRYPTION_KEY" "$job"
 expect "Job: database env" "name: DB_HOST" "$job"
+# The connector waits for a ConfigMap that Helm creates after the registration
+# Job. The wait has an end and the volume is optional: with `helm install
+# --wait` the hooks run only once the pod is ready.
+order() { python3 -c '
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(sys.stdin) if d]
+get = lambda kind, end: next((d for d in docs if d["kind"] == kind and d["metadata"]["name"].endswith(end)), None)
+job, mark, dep = get("Job", "tenable-connector-registration"), get("ConfigMap", "-registered"), get("Deployment", "tenable-connector")
+if not mark:
+    sys.exit("no ConfigMap after the Job")
+j, m = job["metadata"]["annotations"], mark["metadata"]["annotations"]
+spec = dep["spec"]["template"]["spec"]
+vol = next(v for v in spec["volumes"] if (v.get("configMap") or {}).get("name") == mark["metadata"]["name"])
+wait = spec["initContainers"][0]
+ok = (m["helm.sh/hook"] == j["helm.sh/hook"] and int(m["helm.sh/hook-weight"]) > int(j["helm.sh/hook-weight"])
+      and "hook-succeeded" not in m["helm.sh/hook-delete-policy"] and vol["configMap"].get("optional") is True
+      and any(v["name"] == vol["name"] for v in wait["volumeMounts"]))
+if not ok:
+    sys.exit("the pod does not wait for the Job")
+print(wait["args"][0])'; }
+if script="$(render "${on[@]}" | order)"; then
+  pass "Deployment: waits for the registration Job"
+else
+  fail "Deployment: waits for the registration Job"
+  script="exit 1"
+fi
+# The script itself, on scratch directories and with a sleep that takes no time.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/registered" "$tmp/data/state/identity"
+waits() { # prints the exit code, how often it slept, and its output
+  : >"$tmp/slept"
+  local out code=0 run="$script"
+  run="${run//\/registered\//$tmp/registered/}"
+  run="${run//\/var\/lib\/openctem\//$tmp/data/}"
+  out="$(timeout 20 sh -c "sleep() { echo x >>$tmp/slept; }
+$run")" || code=$?
+  echo "$code $(wc -l <"$tmp/slept") $out"
+}
+got="$(waits)"
+[[ "$got" == "0 90 "*"starts anyway"* ]] && pass "wait: goes on after 180 seconds" || fail "wait: goes on after 180 seconds: $got"
+echo 1 >"$tmp/registered/done"
+got="$(waits)"; [[ "$got" == "0 0 " ]] && pass "wait: none once the token is registered" || fail "wait: none once registered: $got"
+rm "$tmp/registered/done"; echo '{}' >"$tmp/data/state/identity/identity.json"
+got="$(waits)"; [[ "$got" == "0 0 " ]] && pass "wait: none for an enrolled connector" || fail "wait: none for an enrolled connector: $got"
 expect "Deployment" "kind: Deployment" "$out"
 expect "NetworkPolicy" "kind: NetworkPolicy" "$out"
 expect "claim" "kind: PersistentVolumeClaim" "$out"

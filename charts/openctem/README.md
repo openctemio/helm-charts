@@ -58,6 +58,7 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.53.1 | v0.36.5 | same |
 | 0.54.0 | v0.37.0 | same |
 | 0.55.0 and 0.55.1 | v0.38.1 | same |
+| 0.56.0 | v0.38.2 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1180,6 +1181,42 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.56.0 (OpenCTEM v0.38.2)
+
+Chart 0.56.0 moves `appVersion` from v0.38.1 to v0.38.2. The bundled sensor
+(v0.45.0) and Tenable.sc connector (v0.4.0) are unchanged, and no new value,
+secret or volume is needed. Read the
+[upgrade notes of v0.38.2](https://docs.openctem.io/operations/upgrade/#from-v0381-to-v0382)
+first. Coming from chart 0.54.0 or older, follow the steps of
+[0.55.0](#upgrading-to-0550-openctem-v0381) too, stopping the API included.
+
+**Back up the database first.** The release has seven small migrations, which run
+in the pre-upgrade Job. From v0.38.1 there is no step of your own before
+`helm upgrade`.
+
+What can need an action:
+
+- **Restricted data and the platform's AI.** A choice of "Restricted" for the
+  platform's AI ends at the upgrade unless a platform administrator marks that AI
+  as internal (console, **System > AI provider**). Until then only "Internal" data
+  is sent. After marking it, an administrator of the organization chooses
+  "Restricted" again. Choices for an organization's own provider stay.
+- **Temporary limits.** After the upgrade a platform administrator opens
+  `GET /api/v1/admin/limits/without-previous` and sets a limit for every
+  organization it lists. What earlier temporary limits replaced is lost.
+- **AI applications.** A connection made before keeps what it was allowed and gets
+  nothing more by itself. To let one do work, connect it again (with Claude Code,
+  run `claude mcp logout openctem` first).
+- **Scripts.** The AI tool `finding_stats` renames `by_severity` to
+  `by_severity_all_states`, and the header of the downloaded findings CSV changes
+  from "Assigned to" to "Assignee".
+
+The AI assistant also starts an earlier conversation anew for the model unless it
+is set to restricted data; the person still reads all of it.
+
+To go back, restore the database backup and install chart 0.55.1: a
+`helm rollback` alone leaves the newer database schema in place.
 
 ## Upgrading to 0.55.1 (start order of the Tenable.sc connector)
 

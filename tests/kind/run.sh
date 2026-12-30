@@ -93,7 +93,9 @@ install=(upgrade --install "$rel" "$chart" -n "$ns"
   --set sensor.enabled=true --set sensor.allowInsecureHTTP=true
   --set sensor.storageLayout=split
   --set sensor.state.persistence.existingClaim=sensor-state
-  --set sensor.content.persistence.size=1Gi)
+  --set sensor.content.persistence.size=1Gi
+  # Never reaches this address: only its start order is checked.
+  --set tenableConnector.enabled=true --set tenableConnector.apiUrl=https://openctem.example.com)
 # The console image is published with the release after the one that adds it:
 # until then the platform installs without the console (its pod could never
 # become ready) and the rest is still waited for.
@@ -108,6 +110,21 @@ if [[ $published == 1 ]]; then
   # hook Job; the API then restarts onto the migrated schema.
   helm "${install[@]}" --timeout "${timeout}s" >/dev/null
   pass "platform $app installed with hooks (migrations Job completed)"
+  # The Tenable.sc connector starts after its token was registered: a token the
+  # platform does not know yet costs it 15 minutes.
+  connector="$(kubectl -n "$ns" get pod -l app.kubernetes.io/component=tenable-connector -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
+  if [[ -n "$connector" ]] && kubectl -n "$ns" wait --for=condition=Ready "pod/$connector" --timeout=300s >/dev/null; then
+    # The Job is deleted once it succeeded; its event stays.
+    registered="$(kubectl -n "$ns" get events --field-selector "involvedObject.kind=Job,involvedObject.name=$rel-openctem-api-tenable-connector-registration,reason=Completed" -o jsonpath='{.items[-1:].lastTimestamp}' 2>/dev/null || true)"
+    started="$(kubectl -n "$ns" get pod "$connector" -o jsonpath='{.status.containerStatuses[0].state.running.startedAt}')"
+    if [[ -n "$registered" && ! "$started" < "$registered" ]]; then
+      pass "the connector started after its token was registered (registered $registered, started $started)"
+    else
+      fail "the connector started after its token was registered (registered '$registered', started $started)"
+    fi
+  else
+    fail "the Tenable.sc connector starts (pod '$connector')"
+  fi
   if kubectl -n "$ns" rollout status "deploy/$rel-openctem-api" --timeout="${timeout}s" >/dev/null; then
     pass "API became ready on the migrated schema"
   else

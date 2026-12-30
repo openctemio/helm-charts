@@ -126,6 +126,9 @@ spec:
             - name: enrollment-token
               mountPath: /var/run/secrets/openctem/enrollment
               readOnly: true
+            - name: registered
+              mountPath: /var/run/openctem/registered
+              readOnly: true
             {{- if or $pinValues $pinSigner }}
             - name: job-signing
               mountPath: /etc/openctem/job-signing
@@ -155,6 +158,12 @@ spec:
             items:
               - key: {{ include "openctem.tenableConnectorSecretKey" . }}
                 path: token
+        # Exists once the registration Job ran: holds the start back until the
+        # platform knows the token (tenable-connector-registration.yaml).
+        - name: registered
+          configMap:
+            name: {{ include "openctem.tenableConnectorFullname" . }}-registered
+            defaultMode: 0444
         {{- if $pinValues }}
         - name: job-signing
           configMap:

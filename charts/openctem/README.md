@@ -57,7 +57,7 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.53.0 | v0.36.4 | same |
 | 0.53.1 | v0.36.5 | same |
 | 0.54.0 | v0.37.0 | same |
-| 0.55.0 and later | v0.38.1 | same |
+| 0.55.0 and 0.55.1 | v0.38.1 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1156,7 +1156,10 @@ What the chart renders:
   the migrations) running `bootstrap-admin connector-token -if-missing
   -optional -from-env`. On an upgrade the token is registered before the
   connector Deployment is updated; every release revision restarts the
-  connector, which enrolls right after.
+  connector, which enrolls right after. On a first install the connector's pod
+  stays in `ContainerCreating` until the Job is done (it mounts the ConfigMap
+  `<release>-openctem-tenable-connector-registered`, which the chart creates
+  after the Job and `helm uninstall` leaves behind).
 - A Deployment: one replica, Recreate, non-root (65532), read-only root file
   system, all capabilities dropped, default seccomp, no service account token,
   no database or API secret in its environment. Its identity and outbox live on
@@ -1173,6 +1176,17 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.55.1 (start order of the Tenable.sc connector)
+
+OpenCTEM stays v0.38.1. With `tenableConnector.enabled=true` at a first install,
+the connector could present its enrollment token before the platform knew it, and
+then waited 15 minutes. Its pod now starts after the token is registered. A
+connector that is already enrolled restarts once, as with every upgrade, and
+keeps its identity. Coming from chart 0.54.0 or older, read the section below too.
+
+To go back to chart 0.55.0, `helm rollback` is enough: the database schema is the
+same.
 
 ## Upgrading to 0.55.0 (OpenCTEM v0.38.1)
 

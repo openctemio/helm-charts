@@ -28,6 +28,8 @@ maintainers:
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
+    - kind: fixed
+      description: "The Tenable.sc connector could present its enrollment token before the platform knew it on a first install and then wait 15 minutes. Its pod now starts after the token is registered"
     - kind: changed
       description: "appVersion v0.38.1: the API, web, console, migrations and gateway images move up, with everything of v0.38.0. Stop the API before the upgrade, back up the database first and read the upgrade notes of v0.38.0 and v0.38.1"
     - kind: changed
@@ -92,7 +94,7 @@ annotations:
 # This is the chart version. This version number should be incremented each time you make changes
 # to the chart and its templates, including the app version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.55.0
+version: 0.55.1
 
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to

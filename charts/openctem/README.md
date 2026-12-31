@@ -59,6 +59,7 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.54.0 | v0.37.0 | same |
 | 0.55.0 and 0.55.1 | v0.38.1 | same |
 | 0.56.0 | v0.38.2 | same |
+| 0.57.0 | v0.38.3 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1181,6 +1182,36 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.57.0 (OpenCTEM v0.38.3)
+
+Chart 0.57.0 moves `appVersion` from v0.38.2 to v0.38.3. The bundled sensor
+(v0.45.0) and Tenable.sc connector (v0.4.0) are unchanged, and no new value,
+secret or volume is needed. Read the
+[upgrade notes of v0.38.3](https://docs.openctem.io/operations/upgrade/#from-v0382-to-v0383)
+first.
+
+**Back up the database first.** The release has six small migrations, which run
+in the pre-upgrade Job. The API can keep running during `helm upgrade`.
+
+What can need an action:
+
+- **AI knowledge.** The built-in Member role can now read approved AI knowledge.
+  Before the upgrade, check the folders approved for the whole organization with
+  the classification "internal", or limit them to teams.
+- **AI applications.** A connection made before stays as it is until its person
+  widens it on **My connected AI apps**.
+- **Scripts.** The API of a simulation run answers detection and prevention with
+  one word each; saving automatic triage, use cases or the assistant over a change
+  made meanwhile answers 409.
+
+To go back, restore the database backup and install chart 0.56.0: a
+`helm rollback` alone leaves the newer database schema in place.
+
+The Docker Compose file of v0.38.3 has a new step, `db-check`. The chart has no
+such step. If you run `least-privilege-roles.sql` yourself, take it from the
+release you are running and run `openctem-migrate check` against the database
+first, as the upgrade notes describe.
 
 ## Upgrading to 0.56.0 (OpenCTEM v0.38.2)
 

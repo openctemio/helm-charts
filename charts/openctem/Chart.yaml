@@ -29,6 +29,8 @@ annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
     - kind: changed
+      description: "The bundled sensor moves to v0.46.0: it reports checks that got no answer, so their findings stay open"
+    - kind: changed
       description: "appVersion v0.38.3: the API, web, console, migrations and gateway images move up. Its six small migrations run in the existing pre-upgrade Job; back up the database first and read the upgrade notes of v0.38.3"
     - kind: changed
       description: "Behaviour change in the platform: an AI application that signs in reads what its person may read. A connection made before stays as it is until its person widens it"

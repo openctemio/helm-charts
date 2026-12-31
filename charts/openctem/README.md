@@ -1185,9 +1185,12 @@ platform through its gateway or ingress, and the job-signing pin is
 
 ## Upgrading to 0.57.0 (OpenCTEM v0.38.3)
 
-Chart 0.57.0 moves `appVersion` from v0.38.2 to v0.38.3. The bundled sensor
-(v0.45.0) and Tenable.sc connector (v0.4.0) are unchanged, and no new value,
-secret or volume is needed. Read the
+Chart 0.57.0 moves `appVersion` from v0.38.2 to v0.38.3 and the bundled sensor
+from v0.45.0 to
+[v0.46.0](https://github.com/openctemio/sensor/releases/tag/v0.46.0), which
+reports the checks that got no answer, so their findings stay open. The
+Tenable.sc connector (v0.4.0) is unchanged, and no new value, secret or volume
+is needed. Read the
 [upgrade notes of v0.38.3](https://docs.openctem.io/operations/upgrade/#from-v0382-to-v0383)
 first.
 
@@ -2682,7 +2685,7 @@ description from its `# --` comment (generated with
 | `sensor.image.digest` | string | `""` | Pin by digest (sha256:<64 hex>): rendered as repository:tag@digest, the digest is what the runtime pulls (the tag stays for people). Empty: pull by tag. |
 | `sensor.image.pullPolicy` | string | `"IfNotPresent"` |  |
 | `sensor.image.repository` | string | `"ghcr.io/openctemio/sensor"` |  |
-| `sensor.image.tag` | string | `"v0.45.0"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
+| `sensor.image.tag` | string | `"v0.46.0"` | Sensor image tag. The sensor is versioned separately from the platform, so this does NOT follow the chart appVersion. The plain tag is the default image (the same as <version>-default): nuclei with a pinned nuclei-templates release baked in, and the recon tools subfinder, dnsx, naabu, httpx and katana. Single-tool variants are <version>-<variant>: -nuclei, -betterleaks, -semgrep, -trivy (uid 1001: see podSecurityContext). Pin a version for reproducible installs. |
 | `sensor.instanceEnrollment.existingSecret` | string | `""` | Pre-created Secret holding the token (octe_ and 49 letters or digits) instead of the generated one, for GitOps. |
 | `sensor.instanceEnrollment.existingSecretKey` | string | `""` | Key within the secret. Empty: "token". |
 | `sensor.jobSigning.exporter.image` | string | see `values.yaml` | Image of the exporter: it needs sh and curl. |

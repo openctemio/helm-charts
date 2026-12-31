@@ -60,6 +60,7 @@ that does not exist (`tests/versions/check-published.sh`).
 | 0.55.0 and 0.55.1 | v0.38.1 | same |
 | 0.56.0 | v0.38.2 | same |
 | 0.57.0 | v0.38.3 | same |
+| 0.58.0 | v0.38.4 | same |
 
 The bundled gateway (`gateway.mode: caddy`) uses
 `ghcr.io/openctemio/openctem-gateway` at the same tag (chart 0.22.0 and later).
@@ -1182,6 +1183,34 @@ address inside them, so an organization cannot aim it at the datastores.
 `sensor.apiUrl` (or `tenableConnector.apiUrl`) must be an https URL of the
 platform through its gateway or ingress, and the job-signing pin is
 `sensor.jobSigning` unless `tenableConnector.jobSigning` is set.
+
+## Upgrading to 0.58.0 (OpenCTEM v0.38.4)
+
+Chart 0.58.0 moves `appVersion` from v0.38.3 to v0.38.4. The bundled sensor
+(v0.46.0) and the Tenable.sc connector (v0.4.0) are unchanged, and no new value,
+secret or volume is needed. Read the
+[upgrade notes of v0.38.4](https://docs.openctem.io/operations/upgrade/#from-v0383-to-v0384)
+first.
+
+**Back up the database first.** The release has fifteen small migrations, which
+run in the pre-upgrade Job. The API can keep running during `helm upgrade`.
+
+What can need an action:
+
+- **AI applications.** A connected application now makes the changes its person
+  may make at once, connections made before included. To keep asking, choose
+  **Ask before every change** under **Settings > AI > When AI has to ask**.
+- **Own AI key.** The platform's monthly token limit no longer applies to an
+  organization on its own key. Set the organization's own stop under
+  **Settings > AI > Limits** if you relied on it.
+- **Scripts.** A platform administrator's entries in an organization's audit log
+  export carry `platform-admin` as `actor_email`. A compliance control nobody
+  assessed exports as "Not assessed" with an empty priority.
+- **A large audit log.** Its search index is built again while the platform
+  works: about 25 seconds and 11 MB for a million entries.
+
+To go back, restore the database backup and install chart 0.57.0: a
+`helm rollback` alone leaves the newer database schema in place.
 
 ## Upgrading to 0.57.0 (OpenCTEM v0.38.3)
 
